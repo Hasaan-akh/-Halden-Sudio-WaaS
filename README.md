@@ -2,8 +2,8 @@
 
 **Halden Studio** is a Website-as-a-Service (WaaS) platform built to deliver, manage, and scale high-converting websites for local service businesses—starting with **US landscaping businesses** and expanding into adjacent local service verticals.
 
-> **Project Status:** Documentation Block 1 (awaiting review and approval).  
-> No monorepo workspace or application source code has been initialized yet.
+> **Project Status:** Development Block 2 (Monorepo Initialization) complete — awaiting review before Block 3.  
+> Application source code, Next.js pages, industry modules, and client configs have not been implemented yet.
 
 ---
 
@@ -22,11 +22,11 @@ Local service businesses need fast, trustworthy, search-optimized websites witho
 ## Technology Direction
 
 ### Confirmed Stack & Infrastructure Preferences
-- **Runtime:** Node.js
-- **Language:** TypeScript
-- **UI & Framework:** React, Next.js, Tailwind CSS
-- **Monorepo:** pnpm workspaces
-- **Schema Validation:** Zod
+- **Runtime:** Node.js (`>=22.0.0`)
+- **Language:** TypeScript (`~5.7.3`)
+- **UI & Framework:** React, Next.js (`apps/site-engine` planned), Tailwind CSS
+- **Monorepo:** `pnpm` workspaces (`pnpm@9.15.4`)
+- **Schema Validation:** Zod (`packages/config-schema` planned)
 - **Source Control:** GitHub (`halden-studio`)
 - **Infrastructure Provider:** Cloudflare
 
@@ -34,33 +34,38 @@ Local service businesses need fast, trustworthy, search-optimized websites witho
 
 ---
 
-## Planned Project Structure
+## Project Structure
 
-The structure below describes the **planned** modular monorepo layout (not yet created):
+The monorepo directory skeleton is initialized (`Block 2`). Application source code and feature packages remain empty until upcoming blocks:
 
 ```text
 halden-studio/
-├── docs/                      # Architecture, roadmap, status, logs, and decisions
-├── packages/
-│   ├── core/                  # [Planned] Shared framework, config schemas, UI primitives, SEO
-│   └── modules/
-│       └── landscaping/       # [Planned] US landscaping industry module (Phase 1)
-├── clients/
-│   └── <client-slug>/         # [Planned] Independent client configurations & site entrypoints
 ├── apps/
+│   ├── site-engine/           # [Initialized skeleton] Shared Next.js website engine
 │   └── portal/                # [Planned - Phase 2] Database-backed client portal
-├── GEMINI.md                  # Persistent instructions for Gemini coding sessions
-├── AGENTS.md                  # General coding-agent guidelines
+├── packages/
+│   ├── core/                  # [Initialized skeleton] Reusable core framework & UI primitives
+│   ├── industries/            # [Initialized skeleton] Industry modules (US landscaping first)
+│   ├── config-schema/         # [Initialized skeleton] Zod client & module config schemas
+│   └── shared-types/          # [Initialized skeleton] Shared TypeScript interfaces & types
+├── clients/                   # [Initialized folder] Independent client configurations
+├── docs/                      # Architecture, roadmap, status, logs, and decisions
+├── package.json               # Root pnpm workspace manifest
+├── pnpm-workspace.yaml        # Workspace package globs
+├── tsconfig.base.json         # Shared strict TypeScript compiler settings
+├── .npmrc                     # pnpm workspace linking & peer settings
+├── .gitignore                 # Repository ignore rules
 ├── .env.example               # Placeholder environment variable template
-└── .gitignore                 # Repository ignore rules
+├── GEMINI.md                  # Persistent instructions for Gemini coding sessions
+└── AGENTS.md                  # General coding-agent guidelines
 ```
 
 ---
 
 ## Development Phases
 
-- **Phase 0 — Foundation:** Documentation and governance (Block 1), followed by monorepo and tooling initialization (Block 2).
-- **Phase 1 — Core WaaS & US Landscaping:** Configuration engine with Zod, reusable Core Framework, US Landscaping Industry Module, reference client configuration, and independent Cloudflare deployment pipeline.
+- **Phase 0 — Foundation:** Documentation and governance (Block 1 — Complete) and monorepo initialization (Block 2 — Complete).
+- **Phase 1 — Core WaaS & US Landscaping:** Shared types & Zod configuration schema engine, Core Framework, US Landscaping Industry Module, Next.js site engine (`apps/site-engine`), reference client configuration, and independent Cloudflare deployment pipeline.
 - **Phase 2 — Client Portal & Expansion:** Database and authentication layer, client portal for customization and content management (CMS), analytics/lead reporting, and additional local service industry modules.
 
 See [`docs/ROADMAP.md`](./docs/ROADMAP.md) for the complete breakdown of phases and blocks.

@@ -22,4 +22,43 @@ Chronological log of completed development blocks. Update this file at the end o
 
 ## Completed Blocks
 
-*No development blocks have been finalized yet. Documentation Block 1 is currently drafted and awaiting review.*
+### Block 1 — Documentation & Repository Governance
+- **Date:** 2026-12-06
+- **Status:** Completed / Approved
+- **Summary:** Established permanent documentation, agent instructions (`GEMINI.md`, `AGENTS.md`), `.gitignore`, `.env.example`, conceptual architecture, roadmap, decision register, current status, and development log.
+- **Files Changed:**
+  - `README.md`, `GEMINI.md`, `AGENTS.md`, `.gitignore`, `.env.example`
+  - `docs/ARCHITECTURE.md`, `docs/ROADMAP.md`, `docs/CURRENT_STATUS.md`, `docs/DEVELOPMENT_LOG.md`, `docs/DECISIONS.md`
+- **Tests & Verification:**
+  - Verified `.env.example` contains placeholder comments only and no `.env` files exist; verified internal documentation consistency and absence of `"Helden"` typo.
+- **GitHub Commit:** `pending (managed via AI Studio GitHub sync)`
+
+### Block 2 — Monorepo Initialization
+- **Date:** 2026-12-06
+- **Status:** Completed / Verified
+- **Summary:** Activated `pnpm@9.15.4`, removed temporary Vite bootstrap files with user approval, initialized root `pnpm` workspace configuration and shared strict `tsconfig.base.json`, created workspace skeletons (`apps/site-engine`, `packages/core`, `packages/industries`, `packages/config-schema`, `packages/shared-types`, `clients/`), and installed `typescript@5.7.3` at workspace root.
+- **Files Changed:**
+  - Removed temporary Vite bootstrap files: `vite.config.ts`, `tsconfig.json`, `index.html`, `src/`, `bun.lock`, `node_modules/`, `dist/`
+  - `package.json` — root `pnpm` workspace manifest (`halden-studio`)
+  - `pnpm-workspace.yaml` — workspace globs (`apps/*`, `packages/*`, `clients/*`)
+  - `.npmrc` — workspace linking and peer settings
+  - `tsconfig.base.json` — shared strict TypeScript compiler configuration
+  - `pnpm-lock.yaml` — generated lockfile for `typescript@5.7.3`
+  - `apps/site-engine/package.json`, `apps/site-engine/tsconfig.json`
+  - `packages/core/package.json`, `packages/core/tsconfig.json`
+  - `packages/industries/package.json`, `packages/industries/tsconfig.json`
+  - `packages/config-schema/package.json`, `packages/config-schema/tsconfig.json`
+  - `packages/shared-types/package.json`, `packages/shared-types/tsconfig.json`
+  - `clients/.gitkeep`
+  - `scripts/dev-status.mjs` — zero-dependency Node `node:http` placeholder server on port 3000 for AI Studio dev server health
+  - `scripts/verify-workspace.mjs` — manifest & TypeScript config validator for root `build` and `lint` scripts
+  - `README.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/ROADMAP.md`, `docs/CURRENT_STATUS.md`, `docs/DEVELOPMENT_LOG.md`
+- **Tests & Verification:**
+  - `node -v` → `v22.23.5`
+  - `pnpm -v` → `9.15.4`
+  - `pnpm install` → resolved & installed 1 package (`typescript 5.7.3`) in `1.5s`
+  - `pnpm -r list --depth -1` → recognized all 6 workspace projects (`halden-studio` root + `@halden-studio/site-engine`, `@halden-studio/config-schema`, `@halden-studio/core`, `@halden-studio/industries`, `@halden-studio/shared-types`)
+  - `pnpm exec tsc --version` → `Version 5.7.3`
+  - `pnpm exec tsc --showConfig -p <tsconfig>` → exited `1` with `TS18003: No inputs were found` (expected: no `.ts` source files created yet in Block 2)
+  - Node TypeScript API (`ts.readConfigFile` + `ts.parseJsonConfigFileContent`) + `JSON.parse` → all 6 `package.json` and all 6 `tsconfig*.json` files parsed cleanly with zero config errors.
+- **GitHub Commit:** `pending (managed via AI Studio GitHub sync)`

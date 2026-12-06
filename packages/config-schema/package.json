@@ -1,0 +1,7 @@
+{
+  "name": "@halden-studio/config-schema",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Zod configuration schemas and validation utilities for Halden Studio"
+}

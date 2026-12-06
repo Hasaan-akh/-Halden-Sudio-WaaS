@@ -69,19 +69,21 @@ Responsibilities:
 
 ---
 
-## 3. Monorepo Structure (Planned)
+## 3. Monorepo Structure
 
-**Status:** `[PROPOSED]` — Not yet initialized.
+**Status:** Initialized skeleton (Block 2). Feature code is not yet implemented.
 
 ```text
-packages/
-  core/                  # Core Framework (schemas, UI primitives, SEO, theme, form core)
-  modules/
-    landscaping/         # US Landscaping Industry Module (Phase 1)
-clients/
-  <client-slug>/         # Independent client configuration + client deployment entrypoint
 apps/
-  portal/                # [Phase 2] Database-backed Client Portal (CMS, customization, analytics)
+  site-engine/           # Configuration-driven Next.js website engine
+  portal/                # [Planned - Phase 2] Database-backed Client Portal
+packages/
+  core/                  # Layer 1: Core Framework (UI primitives, layouts, SEO, lead capture)
+  industries/            # Layer 2: Industry Modules (US landscaping first)
+  config-schema/         # Layer 1/3 contract: Zod schemas & config validator
+  shared-types/          # Shared TypeScript interfaces across apps and packages
+clients/
+  <client-slug>/         # Layer 3: Independent client configurations (planned in Phase 1)
 ```
 
 ---
@@ -92,6 +94,7 @@ apps/
 Focus: Ship fast, reliable, SEO-ready websites for US landscaping clients using Git-versioned configurations and Cloudflare deployments.
 
 - **Data Source:** Declarative TypeScript/JSON configuration files in the repository, validated with **Zod** (`[PROPOSED]` Git-backed storage in Phase 1).
+- **Website Engine:** Shared Next.js `apps/site-engine` parameterized by client configuration to produce independent client deployments.
 - **Rendering & Deployment:** `[PROPOSED]` Next.js deployed on **Cloudflare** (either static export via Cloudflare Pages or edge SSR via `@opennextjs/cloudflare` — pending decision).
 - **Lead Capture:** `[PROPOSED]` Lightweight serverless endpoint (Cloudflare Pages Functions / Worker) forwarding validated inquiries to email/CRM webhook.
 - **No Client Login Portal:** Configurations and updates are managed by Halden Studio in the repository.
@@ -103,7 +106,7 @@ Focus: Scale operations by letting clients log in, manage content, customize app
 - **Client Portal (`apps/portal`):** `[PROPOSED]` Authenticated web application where clients manage business hours, services, project photos, reviews, and limited theme/layout options within Core + Industry guardrails.
 - **Content Management:** Hybrid model where structured CMS records override or hydrate Industry Module templates while still passing Zod validation.
 - **Analytics:** `[PROPOSED]` Client-facing traffic, conversion, and lead-attribution reporting (e.g., Cloudflare Web Analytics or first-party/privacy-friendly event tracking).
-- **Multi-Industry Expansion:** Additional Industry Modules beyond US landscaping.
+- **Multi-Industry Expansion:** Additional Industry Modules beyond US landscaping inside `packages/industries`.
 
 ---
 
@@ -111,8 +114,7 @@ Focus: Scale operations by letting clients log in, manage content, customize app
 
 The following choices are **not yet finalized** and must be confirmed before their corresponding implementation blocks:
 - `[PROPOSED]` Exact Next.js Cloudflare deployment strategy (Static Export on Cloudflare Pages vs. `@opennextjs/cloudflare` on Workers).
-- `[PROPOSED]` Build architecture for independent client deployments (parameterized shared site app built per client vs. thin per-client Next.js app packages).
 - `[PROPOSED]` Whether Turborepo is added on top of `pnpm` workspaces.
 - `[PROPOSED]` Phase 1 lead submission transport and spam-protection mechanism (e.g., Cloudflare Turnstile + email/webhook).
 - `[PROPOSED]` Phase 2 database engine, ORM, authentication provider, CMS storage, and analytics stack.
-- `[PROPOSED]` Handling of the AI Studio runtime environment (which currently uses `npm` and contains minimal Vite/React bootstrap files from initial server startup).
+

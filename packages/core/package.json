@@ -1,0 +1,7 @@
+{
+  "name": "@halden-studio/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Reusable core framework primitives, layout shells, and SEO utilities for Halden Studio"
+}

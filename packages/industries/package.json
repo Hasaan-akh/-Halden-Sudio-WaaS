@@ -1,0 +1,7 @@
+{
+  "name": "@halden-studio/industries",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Industry-specific modules (starting with US landscaping) for Halden Studio"
+}
