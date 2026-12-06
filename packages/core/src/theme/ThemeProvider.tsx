@@ -23,7 +23,7 @@ export function ThemeProvider({
       data-theme-mode={merged.colorMode}
       style={style}
       className={cn(
-        'bg-brand-background font-body text-brand-text antialiased',
+        'bg-brand-background font-body text-base leading-[var(--hs-leading-normal)] text-brand-text antialiased',
         className
       )}
     >

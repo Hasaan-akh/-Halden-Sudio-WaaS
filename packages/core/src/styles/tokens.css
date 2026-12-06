@@ -20,14 +20,6 @@
   --hs-font-heading: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --hs-font-body: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --hs-font-scale: 1;
-  --hs-text-xs: calc(0.75rem * var(--hs-font-scale));
-  --hs-text-sm: calc(0.875rem * var(--hs-font-scale));
-  --hs-text-base: calc(1rem * var(--hs-font-scale));
-  --hs-text-lg: calc(1.125rem * var(--hs-font-scale));
-  --hs-text-xl: calc(1.25rem * var(--hs-font-scale));
-  --hs-text-2xl: calc(1.5rem * var(--hs-font-scale));
-  --hs-text-3xl: calc(1.875rem * var(--hs-font-scale));
-  --hs-text-4xl: calc(2.5rem * var(--hs-font-scale));
   --hs-leading-tight: 1.15;
   --hs-leading-normal: 1.6;
 
@@ -79,6 +71,19 @@
   }
 }
 
+:root,
+[data-theme-mode] {
+  --hs-text-xs: calc(0.75rem * var(--hs-font-scale));
+  --hs-text-sm: calc(0.875rem * var(--hs-font-scale));
+  --hs-text-base: calc(1rem * var(--hs-font-scale));
+  --hs-text-lg: calc(1.125rem * var(--hs-font-scale));
+  --hs-text-xl: calc(1.25rem * var(--hs-font-scale));
+  --hs-text-2xl: calc(1.5rem * var(--hs-font-scale));
+  --hs-text-3xl: calc(1.875rem * var(--hs-font-scale));
+  --hs-text-4xl: calc(2.5rem * var(--hs-font-scale));
+  --hs-text-5xl: calc(3rem * var(--hs-font-scale));
+}
+
 /* Tailwind CSS v4 @theme bridge mapping utilities directly to CSS variables */
 @theme inline {
   --color-brand-primary: var(--hs-color-primary);
@@ -96,6 +101,16 @@
   --font-heading: var(--hs-font-heading);
   --font-body: var(--hs-font-body);
 
+  --text-xs: var(--hs-text-xs);
+  --text-sm: var(--hs-text-sm);
+  --text-base: var(--hs-text-base);
+  --text-lg: var(--hs-text-lg);
+  --text-xl: var(--hs-text-xl);
+  --text-2xl: var(--hs-text-2xl);
+  --text-3xl: var(--hs-text-3xl);
+  --text-4xl: var(--hs-text-4xl);
+  --text-5xl: var(--hs-text-5xl);
+
   --radius-control: var(--hs-radius-control);
   --radius-surface: var(--hs-radius-surface);
 
@@ -108,4 +123,12 @@
   --breakpoint-lg: 64rem;
   --breakpoint-xl: 80rem;
   --breakpoint-2xl: 96rem;
+}
+
+@layer base {
+  body {
+    font-family: var(--hs-font-body);
+    font-size: var(--hs-text-base);
+    line-height: var(--hs-leading-normal);
+  }
 }

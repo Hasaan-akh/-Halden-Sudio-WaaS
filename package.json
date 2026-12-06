@@ -9,13 +9,13 @@
     "pnpm": ">=9.0.0"
   },
   "scripts": {
-    "dev": "pnpm --filter @halden-studio/site-engine dev",
-    "build": "node scripts/verify-workspace.mjs && pnpm -r --if-present build",
-    "start": "pnpm --filter @halden-studio/site-engine start",
+    "dev": "COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm --filter @halden-studio/shared-types --filter @halden-studio/config-schema --filter @halden-studio/core build && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm --filter @halden-studio/site-engine dev",
+    "build": "node scripts/verify-workspace.mjs && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm -r --if-present build",
+    "start": "COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm --filter @halden-studio/site-engine start",
     "lint": "node scripts/verify-workspace.mjs",
-    "validate:workspaces": "pnpm -r list --depth -1",
-    "typecheck": "pnpm -r --if-present typecheck",
-    "test": "pnpm -r --if-present test"
+    "validate:workspaces": "COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm -r list --depth -1",
+    "typecheck": "COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm -r --if-present typecheck",
+    "test": "COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm -r --if-present test"
   },
   "devDependencies": {
     "@types/node": "~22.10.0",

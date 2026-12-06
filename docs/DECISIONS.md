@@ -16,6 +16,24 @@ This document tracks architectural and technical decisions for **Halden Studio**
 | **CD-06** | Infrastructure | Preferred infrastructure provider is **Cloudflare**. | Applies to hosting/edge delivery and related services. |
 | **CD-07** | Governance | Block-based development documented in `GEMINI.md`, `AGENTS.md`, and `docs/*` with explicit approval gates between blocks. | Enforced for all sessions. |
 | **CD-08** | Monorepo Layout & Engine Model | Monorepo uses `apps/site-engine`, `packages/core`, `packages/industries`, `packages/config-schema`, `packages/shared-types`, and `clients/` with a shared parameterized `site-engine`. | Resolves former `PD-02` and `PD-07`; temporary Vite bootstrap files removed in Block 2. |
+| **PD-01** | Cloudflare Deployment Mode | **Selected Option 1:** Next.js Static Export (`output: 'export'`) hosted on Cloudflare Pages. | `[DECIDED]` for Phase 1; `@opennextjs/cloudflare` kept as a future alternative. |
+| **PD-04** | Lead Capture Backend | **Selected:** Cloudflare Pages Functions + Cloudflare Turnstile + transactional email API, supporting `leadRouting` (`recipientEmail`, `ccEmails`, `webhookUrl`). | `[DECIDED]` for Phase 1; specific email provider remains open. |
+
+### PD-01: Cloudflare Deployment Mode for Next.js `[DECIDED]`
+- **Selected Option:** Option 1 — **Next.js Static Export (`output: 'export'`) hosted on Cloudflare Pages**.
+- **Rationale:** Phase 1 client websites are primarily content-driven and do not require Next.js server-side rendering.
+- **Limitations:** Next.js API routes, server-side cookies, and other server-dependent features are unavailable with static export.
+- **Future Alternative:** Keep **`@opennextjs/cloudflare`** (Cloudflare Workers) as a possible future alternative if dynamic server-side functionality becomes necessary.
+- **Impacts:** Site Engine & Cloudflare Deployment blocks.
+
+### PD-04: Phase 1 Lead-Capture & Spam Protection Backend `[DECIDED]`
+- **Selected Architecture:**
+  - **Submission Backend:** **Cloudflare Pages Functions** as the form submission endpoint.
+  - **Spam Protection:** **Cloudflare Turnstile**.
+  - **Lead Delivery:** **Transactional email API** to deliver leads to the business owner.
+  - **Configuration Support:** Must support the existing `leadRouting` configuration (`recipientEmail`, `ccEmails`, and `webhookUrl`).
+- **Remaining Open Sub-Decisions:** The specific transactional email provider (e.g., Resend, Postmark, SendGrid, etc.) remains undecided (`[OPEN]`).
+- **Impacts:** Core Framework & Site Engine lead-capture blocks.
 
 ---
 
@@ -23,22 +41,11 @@ This document tracks architectural and technical decisions for **Halden Studio**
 
 > Items below are **not finalized**. Resolve before starting the dependent implementation blocks.
 
-### PD-01: Cloudflare Deployment Mode for Next.js `[PROPOSED]`
-- **Options:**
-  1. **Static Export (`output: 'export'`) on Cloudflare Pages** — simplest, zero-cold-start, ideal if Phase 1 pages are purely configuration-driven and forms submit to a lightweight Cloudflare Function/Worker.
-  2. **SSR / Edge via `@opennextjs/cloudflare` (Cloudflare Workers)** — supports dynamic Next.js server features immediately, at higher configuration complexity.
-- **Impacts:** Site Engine & Cloudflare Deployment blocks.
-
 ### PD-03: Monorepo Task Runner `[PROPOSED]`
 - **Options:**
   1. **`pnpm` workspaces only** (recursive scripts — currently active in Block 2).
   2. **`pnpm` workspaces + Turborepo** (`turbo.json`) for cached builds/typechecks across packages and client builds.
 - **Impacts:** Future build/CI optimization.
-
-### PD-04: Phase 1 Lead-Capture & Spam Protection Backend `[PROPOSED]`
-- **Question:** How should contact/estimate forms on Phase 1 client sites submit and route leads?
-- **Proposed Default:** Cloudflare Pages Function / Worker endpoint + Cloudflare Turnstile + transactional email/webhook provider (provider TBD).
-- **Impacts:** Core Framework & Site Engine lead-capture blocks.
 
 ### PD-05: Custom Domain & Cloudflare Provisioning Workflow `[PROPOSED]`
 - **Question:** In Phase 1, will each client receive an independent Cloudflare Pages project provisioned manually/via Terraform/API, or Cloudflare for SaaS custom hostnames?

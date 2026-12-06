@@ -69,4 +69,30 @@ describe('@halden-studio/core design system', () => {
     assert.match(html, /target="_blank"/);
     assert.match(html, /rel="noopener noreferrer"/);
   });
+
+  it('wires compact, standard, and relaxed typography scales to distinct CSS scales and components', () => {
+    const scales = [
+      { scale: 'compact' as const, expected: '0.94' },
+      { scale: 'standard' as const, expected: '1' },
+      { scale: 'relaxed' as const, expected: '1.06' },
+    ];
+
+    for (const { scale, expected } of scales) {
+      const vars = resolveThemeVariables({ typography: { scale } });
+      assert.equal(vars['--hs-font-scale'], expected);
+
+      const html = renderToStaticMarkup(
+        <ThemeProvider theme={{ typography: { scale } }}>
+          <Heading as="h1" size="display">
+            Scaled Heading
+          </Heading>
+          <p>Scaled body copy</p>
+        </ThemeProvider>
+      );
+
+      assert.match(html, new RegExp(`--hs-font-scale:${expected}(?:;|")`));
+      assert.match(html, /text-base/);
+      assert.match(html, /text-3xl sm:text-4xl lg:text-5xl/);
+    }
+  });
 });

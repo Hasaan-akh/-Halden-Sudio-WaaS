@@ -16,7 +16,7 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "pnpm build && node --test dist/__tests__/*.test.js",
+    "test": "COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm build && node --test dist/__tests__/*.test.js",
     "clean": "rm -rf dist"
   },
   "dependencies": {
