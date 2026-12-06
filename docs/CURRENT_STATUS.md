@@ -1,7 +1,7 @@
 # Halden Studio — Current Status
 
 **Last Updated:** 2026-12-06  
-**Active Block:** Development Block 3 — Shared Types & Configuration Schemas (`Completed — Awaiting Approval for Block 4`)
+**Active Block:** Development Block 4 — Initialize Next.js Website Engine (`Completed — Awaiting Approval for Block 5`)
 
 ---
 
@@ -9,38 +9,38 @@
 
 - **Documentation Block 1:** Completed
 - **Development Block 2 (Monorepo Initialization):** Completed
-- **Development Block 3 (Shared Types & Configuration Schemas):** Completed — **awaiting user review and approval**
+- **Development Block 3 (Shared Types & Configuration Schemas):** Completed
+- **Development Block 4 (Initialize Next.js Website Engine):** Completed — **awaiting user review and approval**
 - **Core Framework UI & SEO (`packages/core`):** Not started
 - **Industry Modules (`packages/industries`):** Not started
-- **Next.js Website Engine (`apps/site-engine`):** Not started
 - **Client Configurations (`clients/`) & Cloudflare Deployments:** Not started
 
 ---
 
 ## Current Block
 
-**Development Block 3** built the shared TypeScript type foundation (`@halden-studio/shared-types`) and Zod configuration schema/validation engine (`@halden-studio/config-schema`) for the 9 common client configuration areas, keeping industry-specific data cleanly separated via an extensible `industryConfig` slot.
+**Development Block 4** initialized the Next.js 15 App Router + React 19 + TypeScript + Tailwind CSS v4 website engine inside `apps/site-engine`, connected it to `@halden-studio/shared-types` and `@halden-studio/config-schema`, and wired workspace dev/build/typecheck scripts.
 
 ---
 
 ## Completed Work
 
 - **Block 1 (Completed):** Established permanent documentation, governance rules, `.gitignore`, `.env.example`, and `docs/*`.
-- **Block 2 (Completed):** Initialized `pnpm@9.15.4` monorepo workspace, `tsconfig.base.json`, workspace package skeletons, and temporary Node.js port-3000 preview server (`scripts/dev-status.mjs`).
-- **Block 3 (Completed):**
-  - Implemented reusable TypeScript types in `packages/shared-types` (`common.ts`, `client.ts`, `index.ts`) covering business info, branding/theme, contact & lead routing, services, service areas, testimonials, gallery assets, SEO, website config, and validation results.
-  - Added `zod` (`^3.24.2`) and `@halden-studio/shared-types` (`workspace:*`) to `packages/config-schema`, plus `@types/node` (`~22.10.0`) at root `devDependencies` for Node 22 built-in test runner types.
-  - Implemented Zod schemas (`primitives.ts`, `sections.ts`, `client-config.ts`, `index.ts`) including `commonClientConfigSchema`, `validateClientConfig`, `parseClientConfig`, and `createIndustryClientConfigSchema` for industry module composition.
-  - Added 5 unit tests in `packages/config-schema/src/__tests__/client-config.test.ts` covering valid full configs, minimal default configs, invalid values/duplicate IDs, and industry schema composition.
-  - Verified builds, workspace typechecking, and all 5 validation tests pass.
+- **Block 2 (Completed):** Initialized `pnpm@9.15.4` monorepo workspace, `tsconfig.base.json`, and workspace package skeletons.
+- **Block 3 (Completed):** Implemented `@halden-studio/shared-types` and `@halden-studio/config-schema` (Zod schemas, validators, industry extension composer, and 5 unit tests).
+- **Block 4 (Completed):**
+  - Configured `apps/site-engine/package.json` with `next@^15.3.3`, `react@^19.1.0`, `react-dom@^19.1.0`, Tailwind CSS v4 (`@tailwindcss/postcss`, `tailwindcss`, `postcss`), and workspace dependencies `@halden-studio/shared-types` and `@halden-studio/config-schema`.
+  - Configured `apps/site-engine/tsconfig.json`, `next.config.ts` (`transpilePackages`), `postcss.config.mjs`, and `next-env.d.ts`.
+  - Created basic App Router structure (`src/app/globals.css`, `src/app/layout.tsx`, `src/app/page.tsx`) with a minimal placeholder homepage verifying shared package imports at runtime and compile time.
+  - Updated root `package.json` `dev` and `start` scripts to run `@halden-studio/site-engine` on port 3000 (`0.0.0.0`).
+  - Verified Next.js dev server (`HTTP 200`), production `next build`, `pnpm typecheck`, and existing `pnpm test` (`5/5` passed).
 
 ---
 
 ## Outstanding Work
 
-- **Block 4:** Core Framework UI & SEO Primitives (`packages/core`) — *Next block, awaiting approval*.
-- **Block 5:** US Landscaping Industry Module (`packages/industries`).
-- **Block 6:** Next.js Site Engine (`apps/site-engine`).
+- **Block 5:** Core Framework UI & SEO Primitives (`packages/core`) — *Next block, awaiting approval*.
+- **Block 6:** US Landscaping Industry Module (`packages/industries`).
 - **Block 7–8:** Reference Client Configuration, Independent Cloudflare Deployment, Multi-Client Isolation & CI.
 - **Blocks 9–12:** Phase 2 Client Portal, CMS, Analytics, and Additional Industry Modules.
 
@@ -48,12 +48,12 @@
 
 ## Blockers & Notes
 
-- **No blockers** for Block 3.
-- **Preview Server Note:** Temporary Node.js status server (`scripts/dev-status.mjs`) remains active on port 3000 (`0.0.0.0`) until `apps/site-engine` is implemented in Block 6.
+- **No blockers** for Block 4.
+- **Environment Note:** AI Studio's shell sets `NODE_ENV=development`, which causes `next build` to attempt prerendering `/500` in dev mode; `apps/site-engine`'s `build` script sets `NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 next build` so production builds succeed reliably in any environment.
 - **Unresolved Decisions:** `PD-01`, `PD-03`, `PD-04`, `PD-05`, and `PD-06` remain `[PROPOSED]` in `docs/DECISIONS.md`.
 
 ---
 
 ## Exact Next Action
 
-**Awaiting user approval:** Review Block 3 (`packages/shared-types` and `packages/config-schema`) and test results, then approve proceeding to **Block 4 — Core Framework UI & SEO Primitives (`packages/core`)**.
+**Awaiting user approval:** Review `apps/site-engine` and Block 4 verification results, then approve proceeding to **Block 5 — Core Framework UI & SEO Primitives (`packages/core`)** (or confirm next desired block).

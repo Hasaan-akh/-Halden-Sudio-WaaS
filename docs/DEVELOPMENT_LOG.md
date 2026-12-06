@@ -82,3 +82,23 @@ Chronological log of completed development blocks. Update this file at the end o
   - `pnpm typecheck` → passed (`tsc -p tsconfig.json --noEmit` in both packages)
   - `pnpm test` → `node --test dist/__tests__/*.test.js` passed `5/5` tests (`0` failures)
 - **GitHub Commit:** `pending (managed via AI Studio GitHub sync)`
+
+### Block 4 — Initialize Next.js Website Engine (`apps/site-engine`)
+- **Date:** 2026-12-06
+- **Status:** Completed / Verified
+- **Summary:** Initialized Next.js 15 App Router, React 19, TypeScript, and Tailwind CSS v4 inside `apps/site-engine`, wired `@halden-studio/shared-types` and `@halden-studio/config-schema` via pnpm workspace linking, created a minimal placeholder homepage verifying shared imports, and routed root `dev`/`start` scripts to `@halden-studio/site-engine`.
+- **Files Changed:**
+  - `package.json` — routed root `dev` and `start` scripts to `@halden-studio/site-engine`
+  - `pnpm-lock.yaml` — updated lockfile with Next.js, React 19, and Tailwind CSS v4 dependencies
+  - `apps/site-engine/package.json` — added Next.js, React, Tailwind v4, workspace deps, and scripts
+  - `apps/site-engine/tsconfig.json`, `apps/site-engine/next-env.d.ts` — App Router TypeScript config
+  - `apps/site-engine/next.config.ts` — configured `transpilePackages` for shared workspace packages
+  - `apps/site-engine/postcss.config.mjs`, `apps/site-engine/src/app/globals.css` — Tailwind CSS v4 setup
+  - `apps/site-engine/src/app/layout.tsx`, `apps/site-engine/src/app/page.tsx` — root layout and placeholder homepage verifying shared package imports
+  - `docs/CURRENT_STATUS.md`, `docs/DEVELOPMENT_LOG.md`, `docs/ROADMAP.md`
+- **Tests & Verification:**
+  - `pnpm build` → built `@halden-studio/shared-types`, `@halden-studio/config-schema`, and `next build` for `@halden-studio/site-engine` (`4/4` static pages generated cleanly)
+  - `pnpm typecheck` → passed (`tsc -p tsconfig.json --noEmit` across `shared-types`, `config-schema`, and `site-engine`)
+  - `pnpm test` → `5/5` schema tests passed
+  - `next dev -H 127.0.0.1 -p 3001` + `curl http://127.0.0.1:3001` → `HTTP 200`, verified rendered HTML included `Website Engine Initialized`, `@halden-studio/config-schema`, and `@halden-studio/shared-types`
+- **GitHub Commit:** `pending (managed via AI Studio GitHub sync)`

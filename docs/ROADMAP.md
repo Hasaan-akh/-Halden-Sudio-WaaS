@@ -1,7 +1,7 @@
 # Halden Studio — Development Roadmap
 
 > Tracks development phases and blocks for **Halden Studio**.  
-> Blocks 1–3 are complete; UI, industry, site-engine, client, and deployment blocks remain **Not Started**.
+> Blocks 1–4 are complete; Core Framework, industry module, client configs, and deployment blocks remain **Not Started**.
 
 ---
 
@@ -21,21 +21,22 @@
 
 ## Phase 1: Core WaaS Framework & US Landscaping Vertical
 
-### Block 3 — Shared Types & Zod Configuration Schema Engine *(Completed — Awaiting Approval for Block 4)*
+### Block 3 — Shared Types & Zod Configuration Schema Engine *(Completed)*
 - Implemented `packages/shared-types` (`@halden-studio/shared-types`) and `packages/config-schema` (`@halden-studio/config-schema`) using Zod.
 - Defined Layer 1 common client schemas (business info, branding/theme, contact/lead routing, services, service areas, testimonials, gallery assets, SEO, website config) and extensible industry composition helper (`createIndustryClientConfigSchema`).
 - Added and ran unit tests using Node's built-in test runner for valid, minimal, invalid, and industry-extended configurations.
 
-### Block 4 — Core Framework UI & SEO Primitives *(Not Started)*
+### Block 4 — Initialize Next.js Website Engine (`apps/site-engine`) *(Completed — Awaiting Approval for Block 5)*
+- Configured Next.js 15 App Router, React 19, TypeScript, and Tailwind CSS v4 inside `apps/site-engine`.
+- Wired `apps/site-engine` to `@halden-studio/shared-types` and `@halden-studio/config-schema` via `workspace:*` and `transpilePackages`.
+- Created root layout and placeholder homepage verifying shared workspace imports, plus dev/build/typecheck scripts.
+
+### Block 5 — Core Framework UI & SEO Primitives *(Not Started)*
 - Implement `packages/core` with reusable Tailwind-ready layout shells, header/footer primitives, theme token mapping, SEO metadata/JSON-LD helpers, and lead-capture form abstractions.
 
-### Block 5 — US Landscaping Industry Module *(Not Started)*
+### Block 6 — US Landscaping Industry Module *(Not Started)*
 - Implement the US Landscaping vertical inside `packages/industries` extending Core & Config Schemas.
 - Build landscaping-specific sections (services overview, lawn/hardscape detail blocks, seasonal messaging, service-area coverage, project gallery, reviews, estimate request form) and schema tests.
-
-### Block 6 — Next.js Site Engine (`apps/site-engine`) *(Not Started)*
-- Initialize Next.js + React + Tailwind CSS inside `apps/site-engine`.
-- Wire `apps/site-engine` to load validated client configurations and render Core + Industry modules cleanly.
 
 ### Block 7 — Reference Client Configuration & Independent Cloudflare Deployment *(Not Started)*
 - **Prerequisites:** Resolve `PD-01` (Cloudflare Pages static vs. OpenNext/Workers), `PD-04` (lead handler), and `PD-05` (domain provisioning) in `docs/DECISIONS.md`.
