@@ -20,6 +20,9 @@ importers:
       '@halden-studio/config-schema':
         specifier: workspace:*
         version: link:../../packages/config-schema
+      '@halden-studio/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@halden-studio/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
@@ -58,7 +61,24 @@ importers:
         specifier: ^3.24.2
         version: 3.25.76
 
-  packages/core: {}
+  packages/core:
+    dependencies:
+      '@halden-studio/shared-types':
+        specifier: workspace:*
+        version: link:../shared-types
+    devDependencies:
+      '@types/react':
+        specifier: ^19.1.0
+        version: 19.3.3
+      '@types/react-dom':
+        specifier: ^19.1.0
+        version: 19.3.0(@types/react@19.3.3)
+      react:
+        specifier: ^19.1.0
+        version: 19.3.1
+      react-dom:
+        specifier: ^19.1.0
+        version: 19.3.1(react@19.3.1)
 
   packages/industries: {}
 

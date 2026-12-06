@@ -1,0 +1,111 @@
+/* ==========================================================================
+   Halden Studio — Core Design Tokens & Tailwind v4 Theme Mapping
+   ========================================================================== */
+
+:root {
+  /* --- Color Tokens (Overridable per client theme) --- */
+  --hs-color-primary: #1e293b;
+  --hs-color-on-primary: #ffffff;
+  --hs-color-secondary: #334155;
+  --hs-color-on-secondary: #ffffff;
+  --hs-color-accent: #2563eb;
+  --hs-color-on-accent: #ffffff;
+  --hs-color-background: #ffffff;
+  --hs-color-surface: #f8fafc;
+  --hs-color-text: #0f172a;
+  --hs-color-muted-text: #475569;
+  --hs-color-border: #e2e8f0;
+
+  /* --- Typography Tokens --- */
+  --hs-font-heading: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --hs-font-body: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --hs-font-scale: 1;
+  --hs-text-xs: calc(0.75rem * var(--hs-font-scale));
+  --hs-text-sm: calc(0.875rem * var(--hs-font-scale));
+  --hs-text-base: calc(1rem * var(--hs-font-scale));
+  --hs-text-lg: calc(1.125rem * var(--hs-font-scale));
+  --hs-text-xl: calc(1.25rem * var(--hs-font-scale));
+  --hs-text-2xl: calc(1.5rem * var(--hs-font-scale));
+  --hs-text-3xl: calc(1.875rem * var(--hs-font-scale));
+  --hs-text-4xl: calc(2.5rem * var(--hs-font-scale));
+  --hs-leading-tight: 1.15;
+  --hs-leading-normal: 1.6;
+
+  /* --- Spacing Tokens --- */
+  --hs-space-xs: 0.25rem;
+  --hs-space-sm: 0.5rem;
+  --hs-space-md: 1rem;
+  --hs-space-lg: 1.5rem;
+  --hs-space-xl: 2.5rem;
+  --hs-space-2xl: 4rem;
+  --hs-space-3xl: 6rem;
+  --hs-container-px: 1.25rem;
+  --hs-section-py-sm: 2.5rem;
+  --hs-section-py-md: 4rem;
+  --hs-section-py-lg: 6rem;
+
+  /* --- Border Radius Tokens --- */
+  --hs-radius-none: 0px;
+  --hs-radius-sm: 0.25rem;
+  --hs-radius-md: 0.5rem;
+  --hs-radius-lg: 0.875rem;
+  --hs-radius-full: 9999px;
+  --hs-radius-control: var(--hs-radius-md);
+  --hs-radius-surface: var(--hs-radius-lg);
+
+  /* --- Shadow Tokens --- */
+  --hs-shadow-none: none;
+  --hs-shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.06);
+  --hs-shadow-md: 0 4px 12px -2px rgb(15 23 42 / 0.1);
+  --hs-shadow-lg: 0 14px 28px -6px rgb(15 23 42 / 0.16);
+
+  /* --- Breakpoint Reference Tokens --- */
+  --hs-breakpoint-sm: 40rem;
+  --hs-breakpoint-md: 48rem;
+  --hs-breakpoint-lg: 64rem;
+  --hs-breakpoint-xl: 80rem;
+  --hs-breakpoint-2xl: 96rem;
+}
+
+@media (min-width: 40rem) {
+  :root {
+    --hs-container-px: 1.5rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --hs-container-px: 2rem;
+  }
+}
+
+/* Tailwind CSS v4 @theme bridge mapping utilities directly to CSS variables */
+@theme inline {
+  --color-brand-primary: var(--hs-color-primary);
+  --color-brand-on-primary: var(--hs-color-on-primary);
+  --color-brand-secondary: var(--hs-color-secondary);
+  --color-brand-on-secondary: var(--hs-color-on-secondary);
+  --color-brand-accent: var(--hs-color-accent);
+  --color-brand-on-accent: var(--hs-color-on-accent);
+  --color-brand-background: var(--hs-color-background);
+  --color-brand-surface: var(--hs-color-surface);
+  --color-brand-text: var(--hs-color-text);
+  --color-brand-muted: var(--hs-color-muted-text);
+  --color-brand-border: var(--hs-color-border);
+
+  --font-heading: var(--hs-font-heading);
+  --font-body: var(--hs-font-body);
+
+  --radius-control: var(--hs-radius-control);
+  --radius-surface: var(--hs-radius-surface);
+
+  --shadow-token-sm: var(--hs-shadow-sm);
+  --shadow-token-md: var(--hs-shadow-md);
+  --shadow-token-lg: var(--hs-shadow-lg);
+
+  --breakpoint-sm: 40rem;
+  --breakpoint-md: 48rem;
+  --breakpoint-lg: 64rem;
+  --breakpoint-xl: 80rem;
+  --breakpoint-2xl: 96rem;
+}

@@ -3,8 +3,9 @@ import type { ReactNode } from 'react';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Halden Studio — Site Engine',
-  description: 'Configuration-driven Website-as-a-Service (WaaS) engine for Halden Studio.',
+  title: 'Halden Studio — Core Design System Demo',
+  description:
+    'Demonstration of @halden-studio/core design tokens, configurable themes, and UI primitives.',
 };
 
 export default function RootLayout({
@@ -14,7 +15,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-neutral-950 text-neutral-100 antialiased">
+      <body className="min-h-screen bg-brand-background font-body text-brand-text antialiased">
         {children}
       </body>
     </html>

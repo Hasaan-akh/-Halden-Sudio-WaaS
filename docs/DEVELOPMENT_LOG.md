@@ -102,3 +102,27 @@ Chronological log of completed development blocks. Update this file at the end o
   - `pnpm test` → `5/5` schema tests passed
   - `next dev -H 127.0.0.1 -p 3001` + `curl http://127.0.0.1:3001` → `HTTP 200`, verified rendered HTML included `Website Engine Initialized`, `@halden-studio/config-schema`, and `@halden-studio/shared-types`
 - **GitHub Commit:** `pending (managed via AI Studio GitHub sync)`
+
+### Block 5 — Core Design System (`packages/core`)
+- **Date:** 2026-12-06
+- **Status:** Completed / Verified
+- **Summary:** Built the CSS-variable design token system and Tailwind CSS v4 bridge in `@halden-studio/core`, implemented configurable theming (`ThemeProvider`, `resolveThemeVariables`, `getContrastForeground`), created 5 core UI primitives (`Button`, `Container`, `Section`, `Heading`, `Link`), added unit/SSR tests, and wired an interactive demonstration page into `apps/site-engine`.
+- **Files Changed:**
+  - `packages/core/package.json`, `packages/core/tsconfig.json` — exports (`.` and `./styles.css`), React peer deps, build/typecheck/test scripts
+  - `packages/core/src/styles/tokens.css` — CSS custom properties and Tailwind v4 `@theme inline` token mappings
+  - `packages/core/src/utils/cn.ts` — lightweight className joiner
+  - `packages/core/src/theme/defaults.ts`, `packages/core/src/theme/theme-vars.ts`, `packages/core/src/theme/ThemeProvider.tsx`, `packages/core/src/theme/index.ts`
+  - `packages/core/src/components/Button.tsx`, `Container.tsx`, `Section.tsx`, `Heading.tsx`, `Link.tsx`, `index.ts`
+  - `packages/core/src/index.ts`
+  - `packages/core/src/__tests__/design-system.test.tsx`
+  - `apps/site-engine/package.json`, `apps/site-engine/next.config.ts` — added `@halden-studio/core` dependency and transpile config
+  - `apps/site-engine/src/app/globals.css`, `apps/site-engine/src/app/layout.tsx`, `apps/site-engine/src/app/page.tsx`
+  - `apps/site-engine/src/components/DesignSystemDemo.tsx` — interactive theme preset switcher and responsive component showcase
+  - `docs/CURRENT_STATUS.md`, `docs/DEVELOPMENT_LOG.md`, `docs/ROADMAP.md`
+- **Tests & Verification:**
+  - `pnpm build` → built `shared-types`, `config-schema`, `core`, and `site-engine` (`next build` compiled in `6.3s`, `4/4` static pages)
+  - `pnpm typecheck` → passed across all 4 packages (`shared-types`, `config-schema`, `core`, `site-engine`)
+  - `pnpm test` → `2/2` tests passed in `@halden-studio/core` and `5/5` tests passed in `@halden-studio/config-schema`
+  - Compiled CSS check → confirmed `.bg-brand-primary`, `--hs-color-primary`, `.max-w-7xl`, and `.rounded-control` present in `apps/site-engine/.next/static/css/*.css`
+  - `next dev -H 127.0.0.1 -p 3001` + `curl` → `HTTP 200`, verified theme presets and token readout rendered
+- **GitHub Commit:** `pending (managed via AI Studio GitHub sync)`

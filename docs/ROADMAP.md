@@ -1,7 +1,7 @@
 # Halden Studio — Development Roadmap
 
 > Tracks development phases and blocks for **Halden Studio**.  
-> Blocks 1–4 are complete; Core Framework, industry module, client configs, and deployment blocks remain **Not Started**.
+> Blocks 1–5 are complete; industry modules, client configs, and deployment blocks remain **Not Started**.
 
 ---
 
@@ -26,13 +26,15 @@
 - Defined Layer 1 common client schemas (business info, branding/theme, contact/lead routing, services, service areas, testimonials, gallery assets, SEO, website config) and extensible industry composition helper (`createIndustryClientConfigSchema`).
 - Added and ran unit tests using Node's built-in test runner for valid, minimal, invalid, and industry-extended configurations.
 
-### Block 4 — Initialize Next.js Website Engine (`apps/site-engine`) *(Completed — Awaiting Approval for Block 5)*
+### Block 4 — Initialize Next.js Website Engine (`apps/site-engine`) *(Completed)*
 - Configured Next.js 15 App Router, React 19, TypeScript, and Tailwind CSS v4 inside `apps/site-engine`.
 - Wired `apps/site-engine` to `@halden-studio/shared-types` and `@halden-studio/config-schema` via `workspace:*` and `transpilePackages`.
 - Created root layout and placeholder homepage verifying shared workspace imports, plus dev/build/typecheck scripts.
 
-### Block 5 — Core Framework UI & SEO Primitives *(Not Started)*
-- Implement `packages/core` with reusable Tailwind-ready layout shells, header/footer primitives, theme token mapping, SEO metadata/JSON-LD helpers, and lead-capture form abstractions.
+### Block 5 — Core Design System (`packages/core`) *(Completed — Awaiting Approval for Block 6)*
+- Defined CSS variable design tokens (colors, typography, spacing, border radius, shadows, breakpoints) and Tailwind CSS v4 `@theme` mappings in `packages/core`.
+- Built configurable theme utilities (`ThemeProvider`, `resolveThemeVariables`, `getContrastForeground`, `DEMO_THEME_PRESETS`) and 5 core UI primitives (`Button`, `Container`, `Section`, `Heading`, `Link`).
+- Wired `apps/site-engine` to `@halden-studio/core` with an interactive `DesignSystemDemo` page and added SSR/theme unit tests.
 
 ### Block 6 — US Landscaping Industry Module *(Not Started)*
 - Implement the US Landscaping vertical inside `packages/industries` extending Core & Config Schemas.

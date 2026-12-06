@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@halden-studio/config-schema": "workspace:*",
+    "@halden-studio/core": "workspace:*",
     "@halden-studio/shared-types": "workspace:*",
     "next": "^15.3.3",
     "react": "^19.1.0",
