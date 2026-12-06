@@ -10,12 +10,14 @@
   },
   "scripts": {
     "dev": "node scripts/dev-status.mjs",
-    "build": "node scripts/verify-workspace.mjs",
+    "build": "node scripts/verify-workspace.mjs && pnpm -r --if-present build",
     "lint": "node scripts/verify-workspace.mjs",
     "validate:workspaces": "pnpm -r list --depth -1",
-    "typecheck": "pnpm -r --if-present typecheck"
+    "typecheck": "pnpm -r --if-present typecheck",
+    "test": "pnpm -r --if-present test"
   },
   "devDependencies": {
+    "@types/node": "~22.10.0",
     "typescript": "~5.7.3"
   }
 }

@@ -1,62 +1,59 @@
 # Halden Studio — Current Status
 
 **Last Updated:** 2026-12-06  
-**Active Block:** Development Block 2 — Monorepo Initialization (`Completed — Awaiting Approval for Block 3`)
+**Active Block:** Development Block 3 — Shared Types & Configuration Schemas (`Completed — Awaiting Approval for Block 4`)
 
 ---
 
 ## Status Summary
 
 - **Documentation Block 1:** Completed
-- **Development Block 2 (Monorepo Initialization):** Completed — **awaiting user review and approval**
-- **Application Code (`apps/site-engine`, UI, schemas):** Not started
-- **Industry Modules & Client Configs:** Not started
-- **Infrastructure / Cloudflare Deployments:** Not started
+- **Development Block 2 (Monorepo Initialization):** Completed
+- **Development Block 3 (Shared Types & Configuration Schemas):** Completed — **awaiting user review and approval**
+- **Core Framework UI & SEO (`packages/core`):** Not started
+- **Industry Modules (`packages/industries`):** Not started
+- **Next.js Website Engine (`apps/site-engine`):** Not started
+- **Client Configurations (`clients/`) & Cloudflare Deployments:** Not started
 
 ---
 
 ## Current Block
 
-**Development Block 2** initialized the `pnpm` workspace monorepo foundation, shared TypeScript base configuration, and empty package/app directory skeletons without installing unnecessary runtime libraries or writing application code.
+**Development Block 3** built the shared TypeScript type foundation (`@halden-studio/shared-types`) and Zod configuration schema/validation engine (`@halden-studio/config-schema`) for the 9 common client configuration areas, keeping industry-specific data cleanly separated via an extensible `industryConfig` slot.
 
 ---
 
 ## Completed Work
 
-- **Block 1 (Completed):** Created and verified permanent project documentation (`README.md`, `GEMINI.md`, `AGENTS.md`, `.gitignore`, `.env.example`, `docs/*`).
-- **Block 2 (Completed):**
-  - Verified environment versions: Node.js `v22.23.5`, npm `10.9.9`, Corepack `0.36.0`; activated `pnpm@9.15.4` via Corepack.
-  - Removed pre-existing temporary Vite bootstrap files (`vite.config.ts`, `tsconfig.json`, `index.html`, `src/`, `bun.lock`, `node_modules/`, `dist/`) with user approval.
-  - Created root workspace configuration: `package.json`, `pnpm-workspace.yaml`, `.npmrc`, `tsconfig.base.json`.
-  - Created workspace directory skeleton and minimal manifests (`package.json` + `tsconfig.json`):
-    - `apps/site-engine` (`@halden-studio/site-engine`)
-    - `packages/core` (`@halden-studio/core`)
-    - `packages/industries` (`@halden-studio/industries`)
-    - `packages/config-schema` (`@halden-studio/config-schema`)
-    - `packages/shared-types` (`@halden-studio/shared-types`)
-    - `clients/` (`.gitkeep`)
-  - Installed `typescript@5.7.3` at workspace root (`devDependencies` only) and generated `pnpm-lock.yaml`.
-  - Verified workspace recognition (`pnpm -r list --depth -1`) and validated all `package.json` and `tsconfig*.json` files.
-  - Updated `README.md`, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md`, `docs/ROADMAP.md`, `docs/DEVELOPMENT_LOG.md`, and `docs/CURRENT_STATUS.md`.
+- **Block 1 (Completed):** Established permanent documentation, governance rules, `.gitignore`, `.env.example`, and `docs/*`.
+- **Block 2 (Completed):** Initialized `pnpm@9.15.4` monorepo workspace, `tsconfig.base.json`, workspace package skeletons, and temporary Node.js port-3000 preview server (`scripts/dev-status.mjs`).
+- **Block 3 (Completed):**
+  - Implemented reusable TypeScript types in `packages/shared-types` (`common.ts`, `client.ts`, `index.ts`) covering business info, branding/theme, contact & lead routing, services, service areas, testimonials, gallery assets, SEO, website config, and validation results.
+  - Added `zod` (`^3.24.2`) and `@halden-studio/shared-types` (`workspace:*`) to `packages/config-schema`, plus `@types/node` (`~22.10.0`) at root `devDependencies` for Node 22 built-in test runner types.
+  - Implemented Zod schemas (`primitives.ts`, `sections.ts`, `client-config.ts`, `index.ts`) including `commonClientConfigSchema`, `validateClientConfig`, `parseClientConfig`, and `createIndustryClientConfigSchema` for industry module composition.
+  - Added 5 unit tests in `packages/config-schema/src/__tests__/client-config.test.ts` covering valid full configs, minimal default configs, invalid values/duplicate IDs, and industry schema composition.
+  - Verified builds, workspace typechecking, and all 5 validation tests pass.
 
 ---
 
 ## Outstanding Work
 
-- **Block 3:** Shared Types & Zod Configuration Schema Engine (`packages/shared-types` & `packages/config-schema`) — *Next block, awaiting approval*.
-- **Blocks 4–8:** Core Framework, US Landscaping Module, Next.js `apps/site-engine`, Reference Client Config & Cloudflare Deployment, Multi-Client Isolation & CI.
+- **Block 4:** Core Framework UI & SEO Primitives (`packages/core`) — *Next block, awaiting approval*.
+- **Block 5:** US Landscaping Industry Module (`packages/industries`).
+- **Block 6:** Next.js Site Engine (`apps/site-engine`).
+- **Block 7–8:** Reference Client Configuration, Independent Cloudflare Deployment, Multi-Client Isolation & CI.
 - **Blocks 9–12:** Phase 2 Client Portal, CMS, Analytics, and Additional Industry Modules.
 
 ---
 
 ## Blockers & Notes
 
-- **No blockers** for Block 2.
-- **Preview Server Note:** Added a temporary, zero-dependency Node.js (`node:http`) status server (`scripts/dev-status.mjs`) wired to root `"dev"`, plus `"build"` / `"lint"` (`scripts/verify-workspace.mjs`), so AI Studio's dev server starts cleanly on port 3000 (`0.0.0.0`) until `apps/site-engine` (Next.js) is implemented in a future block.
-- **Unresolved Decisions:** `PD-01` (Cloudflare static export vs. OpenNext), `PD-03` (Turborepo), `PD-04` (lead handler), `PD-05` (domain provisioning), and `PD-06` (Phase 2 stack) remain `[PROPOSED]` in `docs/DECISIONS.md`.
+- **No blockers** for Block 3.
+- **Preview Server Note:** Temporary Node.js status server (`scripts/dev-status.mjs`) remains active on port 3000 (`0.0.0.0`) until `apps/site-engine` is implemented in Block 6.
+- **Unresolved Decisions:** `PD-01`, `PD-03`, `PD-04`, `PD-05`, and `PD-06` remain `[PROPOSED]` in `docs/DECISIONS.md`.
 
 ---
 
 ## Exact Next Action
 
-**Awaiting user approval:** Review the Block 2 monorepo structure, files, and verification results, and confirm approval to begin **Block 3 — Shared Types & Zod Configuration Schema Engine**.
+**Awaiting user approval:** Review Block 3 (`packages/shared-types` and `packages/config-schema`) and test results, then approve proceeding to **Block 4 — Core Framework UI & SEO Primitives (`packages/core`)**.

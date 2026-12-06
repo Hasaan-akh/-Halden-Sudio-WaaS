@@ -62,3 +62,23 @@ Chronological log of completed development blocks. Update this file at the end o
   - `pnpm exec tsc --showConfig -p <tsconfig>` → exited `1` with `TS18003: No inputs were found` (expected: no `.ts` source files created yet in Block 2)
   - Node TypeScript API (`ts.readConfigFile` + `ts.parseJsonConfigFileContent`) + `JSON.parse` → all 6 `package.json` and all 6 `tsconfig*.json` files parsed cleanly with zero config errors.
 - **GitHub Commit:** `pending (managed via AI Studio GitHub sync)`
+
+### Block 3 — Shared Types & Configuration Schemas
+- **Date:** 2026-12-06
+- **Status:** Completed / Verified
+- **Summary:** Implemented shared TypeScript types in `@halden-studio/shared-types` and Zod configuration schemas/validators in `@halden-studio/config-schema` for all 9 common client sections, keeping industry-specific data cleanly isolated via `industryConfig` and `createIndustryClientConfigSchema`.
+- **Files Changed:**
+  - `package.json` — added `@types/node@~22.10.0` devDependency, updated `build`, and added root `test` script
+  - `pnpm-lock.yaml` — updated lockfile with `zod@3.24.2` and `@types/node@22.10.10`
+  - `packages/shared-types/package.json`, `packages/shared-types/tsconfig.json`
+  - `packages/shared-types/src/common.ts`, `packages/shared-types/src/client.ts`, `packages/shared-types/src/index.ts`
+  - `packages/config-schema/package.json`, `packages/config-schema/tsconfig.json`
+  - `packages/config-schema/src/primitives.ts`, `packages/config-schema/src/sections.ts`, `packages/config-schema/src/client-config.ts`, `packages/config-schema/src/index.ts`
+  - `packages/config-schema/src/__tests__/client-config.test.ts`
+  - `docs/CURRENT_STATUS.md`, `docs/DEVELOPMENT_LOG.md`, `docs/ROADMAP.md`
+- **Tests & Verification:**
+  - `pnpm install` → installed `zod 3.24.2` and `@types/node 22.10.10`, linked `@halden-studio/shared-types@workspace:*`
+  - `pnpm build` → compiled `@halden-studio/shared-types` and `@halden-studio/config-schema` into `dist/` and validated manifests/tsconfigs
+  - `pnpm typecheck` → passed (`tsc -p tsconfig.json --noEmit` in both packages)
+  - `pnpm test` → `node --test dist/__tests__/*.test.js` passed `5/5` tests (`0` failures)
+- **GitHub Commit:** `pending (managed via AI Studio GitHub sync)`

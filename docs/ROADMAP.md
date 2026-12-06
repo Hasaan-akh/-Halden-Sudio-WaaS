@@ -1,7 +1,7 @@
 # Halden Studio — Development Roadmap
 
 > Tracks development phases and blocks for **Halden Studio**.  
-> Only Blocks 1 and 2 are complete; all application, schema, UI, industry, client, and deployment blocks remain **Not Started**.
+> Blocks 1–3 are complete; UI, industry, site-engine, client, and deployment blocks remain **Not Started**.
 
 ---
 
@@ -11,7 +11,7 @@
 - Established `README.md`, `GEMINI.md`, `AGENTS.md`, `.gitignore`, `.env.example`, and `docs/*`.
 - Captured architectural layers, stack preferences, and decision register.
 
-### Block 2 — Monorepo & Tooling Initialization *(Completed — Awaiting Approval for Block 3)*
+### Block 2 — Monorepo & Tooling Initialization *(Completed)*
 - Activated `pnpm@9.15.4` via Corepack on Node.js `v22.23.5`.
 - Created root `package.json`, `pnpm-workspace.yaml`, `.npmrc`, and `tsconfig.base.json`.
 - Created initial workspace directories and minimal manifests for `apps/site-engine`, `packages/core`, `packages/industries`, `packages/config-schema`, `packages/shared-types`, and `clients/`.
@@ -21,10 +21,10 @@
 
 ## Phase 1: Core WaaS Framework & US Landscaping Vertical
 
-### Block 3 — Shared Types & Zod Configuration Schema Engine *(Not Started)*
-- Implement `packages/shared-types` and `packages/config-schema` using Zod.
-- Define Layer 1 Core schemas (business profile, branding/theme tokens, navigation, SEO, contact/lead settings) and extensible industry config contracts.
-- Add unit tests for valid and invalid client configurations.
+### Block 3 — Shared Types & Zod Configuration Schema Engine *(Completed — Awaiting Approval for Block 4)*
+- Implemented `packages/shared-types` (`@halden-studio/shared-types`) and `packages/config-schema` (`@halden-studio/config-schema`) using Zod.
+- Defined Layer 1 common client schemas (business info, branding/theme, contact/lead routing, services, service areas, testimonials, gallery assets, SEO, website config) and extensible industry composition helper (`createIndustryClientConfigSchema`).
+- Added and ran unit tests using Node's built-in test runner for valid, minimal, invalid, and industry-extended configurations.
 
 ### Block 4 — Core Framework UI & SEO Primitives *(Not Started)*
 - Implement `packages/core` with reusable Tailwind-ready layout shells, header/footer primitives, theme token mapping, SEO metadata/JSON-LD helpers, and lead-capture form abstractions.
