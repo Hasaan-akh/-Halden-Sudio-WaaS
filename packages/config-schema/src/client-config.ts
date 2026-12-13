@@ -102,14 +102,41 @@ export function parseClientConfig(input: unknown): CommonClientConfig {
   return result.data;
 }
 
+export interface IndustryClientConfigInput<
+  TIndustry extends string,
+  TIndustryInput extends Record<string, unknown>,
+> extends Omit<CommonClientConfigInput, 'business' | 'industryConfig'> {
+  business: Omit<CommonClientConfigInput['business'], 'industry'> & {
+    industry: TIndustry;
+  };
+  industryConfig: TIndustryInput;
+}
+
+export interface IndustryClientConfig<
+  TIndustry extends string,
+  TIndustryOutput extends Record<string, unknown>,
+> extends Omit<CommonClientConfig, 'business' | 'industryConfig'> {
+  business: Omit<CommonClientConfig['business'], 'industry'> & {
+    industry: TIndustry;
+  };
+  industryConfig: TIndustryOutput;
+}
+
 /**
  * Composes a typed industry-specific client configuration schema on top of
  * the common client schema while enforcing matching `business.industry`.
  */
 export function createIndustryClientConfigSchema<
   TIndustry extends string,
-  TIndustrySchema extends z.ZodType<Record<string, unknown>>,
->(industryId: TIndustry, industryConfigSchema: TIndustrySchema) {
+  TIndustrySchema extends z.ZodType<Record<string, unknown>, z.ZodTypeDef, Record<string, unknown>>,
+>(
+  industryId: TIndustry,
+  industryConfigSchema: TIndustrySchema
+): z.ZodType<
+  IndustryClientConfig<TIndustry, z.output<TIndustrySchema>>,
+  z.ZodTypeDef,
+  IndustryClientConfigInput<TIndustry, z.input<TIndustrySchema>>
+> {
   return commonClientConfigSchema
     .innerType()
     .extend({
@@ -123,5 +150,9 @@ export function createIndustryClientConfigSchema<
       assertUniqueIds(config.serviceAreas, 'serviceAreas', ctx);
       assertUniqueIds(config.testimonials, 'testimonials', ctx);
       assertUniqueIds(config.gallery, 'gallery', ctx);
-    });
+    }) as unknown as z.ZodType<
+    IndustryClientConfig<TIndustry, z.output<TIndustrySchema>>,
+    z.ZodTypeDef,
+    IndustryClientConfigInput<TIndustry, z.input<TIndustrySchema>>
+  >;
 }

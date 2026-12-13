@@ -126,3 +126,23 @@ Chronological log of completed development blocks. Update this file at the end o
   - Compiled CSS check → confirmed `.bg-brand-primary`, `--hs-color-primary`, `.max-w-7xl`, and `.rounded-control` present in `apps/site-engine/.next/static/css/*.css`
   - `next dev -H 127.0.0.1 -p 3001` + `curl` → `HTTP 200`, verified theme presets and token readout rendered
 - **GitHub Commit:** `pending (managed via AI Studio GitHub sync)`
+
+### Block 6 — US Landscaping Industry Module (`packages/industries`)
+- **Date:** 2026-12-13
+- **Status:** Completed / Verified
+- **Summary:** Implemented the first vertical industry module (`us-landscaping`) in `@halden-studio/industries`, extending `ClientConfig` via `createIndustryClientConfigSchema` with US landscaping schemas, validation helpers, client-agnostic default content/SEO factories, 8 reusable React section components built on `@halden-studio/core` primitives, and unit/SSR tests.
+- **Files Changed:**
+  - `packages/industries/package.json`, `packages/industries/tsconfig.json`, `pnpm-lock.yaml` — configured exports (`.` and `./landscaping`), build/typecheck/test scripts, workspace links, and React/Zod deps
+  - `packages/config-schema/src/client-config.ts`, `packages/config-schema/src/index.ts` — added explicit `IndustryClientConfig` / `IndustryClientConfigInput` return types on `createIndustryClientConfigSchema` to fix cross-package `.d.ts` `TS2615` circular type emission
+  - `packages/industries/src/landscaping/schema.ts` — US landscaping Zod schemas (`services`, `serviceAreas`, `trustSignals`, `gallery`, `testimonials`, `conversion`), types, and `validateLandscapingClientConfig` / `parseLandscapingClientConfig`
+  - `packages/industries/src/landscaping/defaults.ts` — client-agnostic `DEFAULT_LANDSCAPING_INDUSTRY_CONFIG`, `DEFAULT_LANDSCAPING_SEASONAL_HIGHLIGHTS`, `createDefaultLandscapingIndustryConfig`, `createDefaultLandscapingServiceCatalog`, `createDefaultLandscapingHero`, `createLandscapingSeoDefaults`, and `resolveLandscapingSeoTitle`
+  - `packages/industries/src/landscaping/components/*` — `LandscapingHeroSection`, `LandscapingTrustBarSection`, `LandscapingServicesSection`, `LandscapingSeasonalSection`, `LandscapingServiceAreasSection`, `LandscapingGallerySection`, `LandscapingTestimonialsSection`, `LandscapingEstimateSection`, and barrel `index.ts`
+  - `packages/industries/src/landscaping/index.ts`, `packages/industries/src/index.ts` — clean package entry exports
+  - `packages/industries/src/__tests__/landscaping.test.tsx` — schema validation, defaults, error rejection, and Core `ThemeProvider` SSR rendering tests
+  - `docs/CURRENT_STATUS.md`, `docs/DEVELOPMENT_LOG.md` — recorded Block 6 completion
+- **Tests & Verification:**
+  - `npm test` → `12/12` tests passed (`3/3` in `@halden-studio/core`, `5/5` in `@halden-studio/config-schema`, `4/4` in `@halden-studio/industries`)
+  - `npm run typecheck` → passed across all 5 packages (`shared-types`, `config-schema`, `core`, `industries`, `site-engine`)
+  - `npm run validate:workspaces` → recognized all 6 workspace projects
+  - `npm run build` → workspace validation + full compilation of `shared-types`, `config-schema`, `core`, `industries`, and `site-engine` passed
+- **GitHub Commit:** `pending (managed via AI Studio GitHub sync)`

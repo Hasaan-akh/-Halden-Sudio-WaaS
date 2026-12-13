@@ -3,5 +3,39 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Industry-specific modules (starting with US landscaping) for Halden Studio"
+  "description": "Industry-specific modules (starting with US landscaping) for Halden Studio",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./landscaping": {
+      "types": "./dist/landscaping/index.d.ts",
+      "import": "./dist/landscaping/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm build && node --test dist/__tests__/*.test.js",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@halden-studio/config-schema": "workspace:*",
+    "@halden-studio/core": "workspace:*",
+    "@halden-studio/shared-types": "workspace:*",
+    "zod": "^3.24.2"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  }
 }

@@ -39,4 +39,6 @@ export {
 export type {
   CommonClientConfig,
   CommonClientConfigInput,
+  IndustryClientConfig,
+  IndustryClientConfigInput,
 } from './client-config.js';
