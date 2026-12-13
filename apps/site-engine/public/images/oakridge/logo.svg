@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 40" fill="none">
+  <rect width="40" height="40" rx="8" fill="#1b4332"/>
+  <path d="M10 27c4-8 10-13 20-15-3 9-8 14-16 17" stroke="#d97706" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M11 29c5-2 11-2 18 0" stroke="#ffffff" stroke-width="2" stroke-linecap="round"/>
+  <text x="50" y="20" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#1b4332">OAKRIDGE</text>
+  <text x="50" y="33" font-family="system-ui, sans-serif" font-size="9" font-weight="600" letter-spacing="1.2" fill="#475569">OUTDOOR &amp; TURF</text>
+</svg>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" fill="none">
+  <rect width="800" height="520" fill="#f0fdf4"/>
+  <rect y="260" width="800" height="260" fill="#2d6a4f"/>
+  <rect x="0" y="260" width="160" height="260" fill="#40916c" opacity="0.55"/>
+  <rect x="320" y="260" width="160" height="260" fill="#40916c" opacity="0.55"/>
+  <rect x="640" y="260" width="160" height="260" fill="#40916c" opacity="0.55"/>
+  <path d="M0 260 Q400 220 800 260" stroke="#78350f" stroke-width="14"/>
+  <circle cx="200" cy="215" r="42" fill="#1b4332"/>
+  <circle cx="340" cy="220" r="34" fill="#52b788"/>
+  <circle cx="610" cy="215" r="46" fill="#1b4332"/>
+  <text x="48" y="68" font-family="system-ui, sans-serif" font-size="24" font-weight="700" fill="#1b4332">Residential Turf &amp; Bed Care</text>
+  <text x="48" y="100" font-family="system-ui, sans-serif" font-size="16" fill="#475569">Clean striping, sharp bed edges &amp; seasonal fertilization</text>
+</svg>

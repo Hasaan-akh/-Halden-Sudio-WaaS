@@ -1,7 +1,7 @@
 # Halden Studio — Development Roadmap
 
 > Tracks development phases and blocks for **Halden Studio**.  
-> Blocks 1–5 are complete; industry modules, client configs, and deployment blocks remain **Not Started**.
+> Blocks 1–6 and Blocks 6.1–6.3 are complete; Cloudflare Pages deployment setup, multi-client CI verification, and Phase 2 remain pending.
 
 ---
 
@@ -31,19 +31,21 @@
 - Wired `apps/site-engine` to `@halden-studio/shared-types` and `@halden-studio/config-schema` via `workspace:*` and `transpilePackages`.
 - Created root layout and placeholder homepage verifying shared workspace imports, plus dev/build/typecheck scripts.
 
-### Block 5 — Core Design System (`packages/core`) *(Completed — Awaiting Approval for Block 6)*
+### Block 5 — Core Design System (`packages/core`) *(Completed)*
 - Defined CSS variable design tokens (colors, typography, spacing, border radius, shadows, breakpoints) and Tailwind CSS v4 `@theme` mappings in `packages/core`.
 - Built configurable theme utilities (`ThemeProvider`, `resolveThemeVariables`, `getContrastForeground`, `DEMO_THEME_PRESETS`) and 5 core UI primitives (`Button`, `Container`, `Section`, `Heading`, `Link`).
-- Wired `apps/site-engine` to `@halden-studio/core` with an interactive `DesignSystemDemo` page and added SSR/theme unit tests.
+- Verified SSR/theme/typography-scale unit tests (`3/3`).
 
-### Block 6 — US Landscaping Industry Module *(Not Started)*
-- Implement the US Landscaping vertical inside `packages/industries` extending Core & Config Schemas.
-- Build landscaping-specific sections (services overview, lawn/hardscape detail blocks, seasonal messaging, service-area coverage, project gallery, reviews, estimate request form) and schema tests.
+### Block 6 — US Landscaping Industry Module (`packages/industries`) *(Completed)*
+- Implemented the US Landscaping vertical inside `packages/industries` extending Core & Config Schemas.
+- Built landscaping schemas, client-agnostic content/SEO helpers, 8 reusable landscaping section components, and `4/4` unit/SSR tests.
 
-### Block 7 — Reference Client Configuration & Independent Cloudflare Deployment *(Not Started)*
-- **Prerequisites:** Resolve `PD-01` (Cloudflare Pages static vs. OpenNext/Workers), `PD-04` (lead handler), and `PD-05` (domain provisioning) in `docs/DECISIONS.md`.
-- Create a realistic sample US landscaping client configuration under `clients/`.
-- Wire independent per-client build and Cloudflare deployment workflow.
+### Blocks 6.1–6.3 — Production Website Shell (`apps/site-engine`) *(Completed — Awaiting Approval)*
+- Integrated validated client configuration loading via `HALDEN_CLIENT_ID` (`clients/oakridge-outdoor`), accessible Website Shell + dynamic `SectionRenderer`, SEO (`Metadata`, `sitemap.xml`, `robots.txt`, `LandscapingBusiness` JSON-LD), Next.js `output: 'export'` (`PD-01`), and Cloudflare Pages Functions + Turnstile lead capture (`PD-04`).
+
+### Block 7 — Reference Client Deployment & Email Provider Wiring *(In Progress / Deployment Pending)*
+- Reference client configuration (`clients/oakridge-outdoor`) and static export (`apps/site-engine/out`) are implemented.
+- Remaining: choose transactional email provider (`PD-04` `[OPEN]`), resolve domain provisioning (`PD-05`), and wire Cloudflare Pages deployment pipeline.
 
 ### Block 8 — Multi-Client Isolation & CI Verification *(Not Started)*
 - Add a second distinct test client configuration to verify strict build/branding/SEO isolation.

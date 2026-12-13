@@ -4,19 +4,22 @@
   "private": true,
   "description": "Configuration-driven Next.js website engine for Halden Studio client deployments",
   "scripts": {
-    "dev": "next dev -H 0.0.0.0 -p 3000",
-    "build": "NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 next build",
-    "start": "next start -H 0.0.0.0 -p 3000",
+    "dev": "HALDEN_CLIENT_ID=${HALDEN_CLIENT_ID-oakridge-outdoor} next dev -H 0.0.0.0 -p 3000",
+    "build": "NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HALDEN_CLIENT_ID=${HALDEN_CLIENT_ID-oakridge-outdoor} next build",
+    "start": "npx --yes serve@14 out -l 3000",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "clean": "rm -rf .next out"
+    "test": "rm -rf .test-dist && tsc -p tsconfig.test.json && node -e \"require('node:fs').writeFileSync('.test-dist/package.json', '{\\\"type\\\":\\\"module\\\"}')\" && node --import ./scripts/test-esm-hooks.mjs --test .test-dist/src/__tests__/*.test.js",
+    "clean": "rm -rf .next out .test-dist"
   },
   "dependencies": {
     "@halden-studio/config-schema": "workspace:*",
     "@halden-studio/core": "workspace:*",
+    "@halden-studio/industries": "workspace:*",
     "@halden-studio/shared-types": "workspace:*",
     "next": "^15.3.3",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "zod": "^3.24.2"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.0",

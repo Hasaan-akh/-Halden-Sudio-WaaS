@@ -146,3 +146,26 @@ Chronological log of completed development blocks. Update this file at the end o
   - `npm run validate:workspaces` → recognized all 6 workspace projects
   - `npm run build` → workspace validation + full compilation of `shared-types`, `config-schema`, `core`, `industries`, and `site-engine` passed
 - **GitHub Commit:** `pending (managed via AI Studio GitHub sync)`
+
+### Blocks 6.1–6.3 — Production Website Shell (`apps/site-engine`)
+- **Date:** 2026-12-13
+- **Status:** Completed / Verified
+- **Summary:** Transformed `apps/site-engine` from `DesignSystemDemo` into a configuration-driven, statically exported Next.js 15 website engine with validated client config loading from `clients/`, a reusable responsive shell and ordered dynamic section renderer using `@halden-studio/core` and `@halden-studio/industries`, config-driven SEO (`Metadata`, `sitemap.xml`, `robots.txt`, `LandscapingBusiness` JSON-LD), and Cloudflare Pages Function lead capture scaffolding (`PD-01`, `PD-04`).
+- **Files Changed:**
+  - `clients/oakridge-outdoor/client.config.json`, `apps/site-engine/public/images/oakridge/*.svg` — complete reference US landscaping client configuration and local SVG assets
+  - `apps/site-engine/src/lib/client-config.ts` — build-time validated client loader reading `HALDEN_CLIENT_ID`
+  - `apps/site-engine/src/components/shell/{SiteHeader,MobileNavigation,SiteFooter,SectionWrapper,SiteShell}.tsx` — accessible responsive website shell components
+  - `apps/site-engine/src/components/sections/{SectionRenderer,LeadEstimateSectionClient}.tsx` — ordered dynamic section renderer and client-side estimate form wrapper
+  - `apps/site-engine/src/lib/{seo,lead-capture}.ts` — Metadata, sitemap, robots, XSS-safe JSON-LD builders, and Zod lead payload helpers
+  - `apps/site-engine/functions/api/leads.ts` — Cloudflare Pages Function (`onRequestPost`) with JSON/Zod validation, Turnstile verification, and webhook routing
+  - `apps/site-engine/next.config.ts`, `apps/site-engine/src/app/{globals.css,layout.tsx,page.tsx,sitemap.ts,robots.ts}` — enabled `output: 'export'`, scanned `packages/industries/src`, and wired dynamic metadata & routes (removed `DesignSystemDemo.tsx`)
+  - `apps/site-engine/package.json`, `apps/site-engine/tsconfig.json`, `apps/site-engine/tsconfig.test.json`, `apps/site-engine/scripts/test-esm-hooks.mjs`, `apps/site-engine/src/__tests__/site-engine.test.tsx`, `package.json`, `.gitignore`, `pnpm-lock.yaml` — workspace deps, static test runner, and `6` unit/SSR tests
+  - `docs/CURRENT_STATUS.md`, `docs/DEVELOPMENT_LOG.md`, `docs/ROADMAP.md`
+- **Tests & Verification:**
+  - `npm test` → `18/18` tests passed (`3/3` `@halden-studio/core`, `5/5` `@halden-studio/config-schema`, `4/4` `@halden-studio/industries`, `6/6` `@halden-studio/site-engine`)
+  - `npm run typecheck` → passed across all 5 packages (`shared-types`, `config-schema`, `core`, `industries`, `site-engine`)
+  - `npm run validate:workspaces` & `npm run lint` → all 6 workspace projects and configs validated
+  - `npm run build` → exported static site to `apps/site-engine/out/` (`index.html`, `404.html`, `sitemap.xml`, `robots.txt`, `images/oakridge/*.svg`, `_next/static/css/*.css`)
+  - `HALDEN_CLIENT_ID=""` build test → exited non-zero with `Error: Missing HALDEN_CLIENT_ID`
+- **GitHub Commit:** `pending (managed via AI Studio GitHub sync)`
+

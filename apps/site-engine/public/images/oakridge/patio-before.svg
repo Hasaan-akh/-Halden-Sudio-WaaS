@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" fill="none">
+  <rect width="800" height="520" fill="#f1f5f9"/>
+  <path d="M0 300 Q220 355 460 325 T800 345 L800 520 L0 520 Z" fill="#94a3b8"/>
+  <ellipse cx="420" cy="405" rx="190" ry="42" fill="#64748b" opacity="0.6"/>
+  <path d="M90 365 Q160 340 230 370" stroke="#78716c" stroke-width="8" stroke-linecap="round"/>
+  <path d="M530 375 Q610 355 690 385" stroke="#78716c" stroke-width="8" stroke-linecap="round"/>
+  <text x="48" y="68" font-family="system-ui, sans-serif" font-size="24" font-weight="700" fill="#334155">Before: Slope Runoff &amp; Standing Water</text>
+  <text x="48" y="100" font-family="system-ui, sans-serif" font-size="16" fill="#64748b">Compacted clay yard prior to French drain &amp; patio build</text>
+</svg>

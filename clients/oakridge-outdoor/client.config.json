@@ -1,0 +1,472 @@
+{
+  "schemaVersion": "1.0",
+  "business": {
+    "id": "oakridge-outdoor",
+    "legalName": "Oakridge Outdoor & Turf LLC",
+    "displayName": "Oakridge Outdoor & Turf",
+    "industry": "us-landscaping",
+    "tagline": "Residential Lawn Care & Custom Stonework",
+    "description": "Full-service lawn maintenance, landscape design, yard drainage, and custom paver patios serving homeowners and commercial properties across the Raleigh-Durham Triangle.",
+    "establishedYear": 2014,
+    "licenseNumber": "NC-LSC-2094",
+    "logo": {
+      "src": "/images/oakridge/logo.svg",
+      "alt": "Oakridge Outdoor & Turf logo",
+      "width": 160,
+      "height": 40
+    }
+  },
+  "branding": {
+    "colors": {
+      "primary": "#1b4332",
+      "secondary": "#2d6a4f",
+      "accent": "#d97706",
+      "background": "#ffffff",
+      "surface": "#f6f8f5",
+      "text": "#0f172a",
+      "mutedText": "#475569"
+    },
+    "typography": {
+      "headingFont": "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+      "bodyFont": "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+      "scale": "standard"
+    },
+    "borderRadius": "md",
+    "colorMode": "light"
+  },
+  "contact": {
+    "phone": "(919) 555-0182",
+    "email": "hello@oakridgeoutdoor.example",
+    "address": {
+      "street": "842 Glenwood Ave",
+      "city": "Raleigh",
+      "state": "NC",
+      "postalCode": "27605",
+      "country": "US"
+    },
+    "hours": [
+      { "day": "monday", "open": "07:30", "close": "17:30", "closed": false },
+      { "day": "tuesday", "open": "07:30", "close": "17:30", "closed": false },
+      { "day": "wednesday", "open": "07:30", "close": "17:30", "closed": false },
+      { "day": "thursday", "open": "07:30", "close": "17:30", "closed": false },
+      { "day": "friday", "open": "07:30", "close": "17:00", "closed": false },
+      { "day": "saturday", "open": "08:00", "close": "13:00", "closed": false },
+      { "day": "sunday", "closed": true }
+    ],
+    "socialLinks": [
+      {
+        "platform": "Google Business Profile",
+        "url": "https://maps.google.com/?q=Raleigh+NC",
+        "label": "Google Reviews"
+      },
+      {
+        "platform": "Instagram",
+        "url": "https://instagram.com/oakridgeoutdoor",
+        "label": "Project Gallery"
+      }
+    ],
+    "leadRouting": {
+      "recipientEmail": "estimates@oakridgeoutdoor.example",
+      "ccEmails": ["dispatch@oakridgeoutdoor.example"],
+      "subjectPrefix": "[Oakridge Estimate]"
+    }
+  },
+  "services": [
+    {
+      "id": "lawn-care-mowing",
+      "title": "Lawn Care & Mowing",
+      "shortDescription": "Consistent weekly and bi-weekly mowing, crisp bed edging, trimming, and debris blow-off tailored for Carolina turf.",
+      "category": "Lawn Care",
+      "featured": true,
+      "priceSummary": "Plans from $55/visit",
+      "highlights": [
+        "Weekly or bi-weekly routes",
+        "Commercial striping & sharp blades",
+        "Gate-check & clean hard surfaces"
+      ],
+      "image": {
+        "src": "/images/oakridge/lawn-care.svg",
+        "alt": "Freshly mowed and striped residential lawn",
+        "width": 800,
+        "height": 520
+      },
+      "cta": { "label": "Get Lawn Quote", "href": "#estimate" }
+    },
+    {
+      "id": "landscape-design-planting",
+      "title": "Landscape Design & Planting",
+      "shortDescription": "Four-season planting beds, native shrubs, ornamental trees, soil conditioning, and hardwood mulch installation.",
+      "category": "Landscape Design",
+      "featured": true,
+      "priceSummary": "Custom design-build",
+      "highlights": [
+        "USDA Zone 8a plant selection",
+        "Compost & clay soil amendment",
+        "Triple-shredded hardwood mulch"
+      ],
+      "cta": { "label": "Plan Your Yard", "href": "#estimate" }
+    },
+    {
+      "id": "hardscaping-paver-patios",
+      "title": "Hardscaping & Paver Patios",
+      "shortDescription": "Custom stone patios, front walkways, retaining walls, and outdoor fire pit gathering spaces engineered on compacted bases.",
+      "category": "Hardscaping",
+      "featured": true,
+      "priceSummary": "Free on-site layout",
+      "highlights": [
+        "Interlocking pavers & natural flagstone",
+        "Segmental retaining & seating walls",
+        "Low-voltage pathway lighting"
+      ],
+      "cta": { "label": "Discuss Hardscaping", "href": "#estimate" }
+    },
+    {
+      "id": "yard-drainage-grading",
+      "title": "Yard Drainage & Grading",
+      "shortDescription": "French drains, catch basins, downspout piping, and lawn regrading that eliminate standing water and protect foundations.",
+      "category": "Drainage & Grading",
+      "featured": false,
+      "highlights": [
+        "Perforated French drains & gravel beds",
+        "Buried gutter downspout extensions",
+        "Laser-graded swales & sod repair"
+      ],
+      "cta": { "label": "Book Drainage Check", "href": "#estimate" }
+    },
+    {
+      "id": "seasonal-cleanups",
+      "title": "Spring & Fall Cleanups",
+      "shortDescription": "Full-property leaf clearing, core aeration and tall fescue overseeding, perennial cutbacks, and pre-season bed prep.",
+      "category": "Seasonal Cleanup",
+      "featured": false,
+      "highlights": [
+        "Core aeration & fescue overseeding",
+        "Full-yard leaf removal",
+        "Shrub shaping & bed weeding"
+      ],
+      "cta": { "label": "Schedule Cleanup", "href": "#estimate" }
+    }
+  ],
+  "serviceAreas": [
+    {
+      "id": "raleigh-central",
+      "name": "Raleigh",
+      "stateOrRegion": "NC",
+      "postalCodes": ["27601", "27605", "27607", "27609"],
+      "isPrimary": true,
+      "description": "Same-week estimates and dedicated lawn routes across Inside the Beltline and North Raleigh."
+    },
+    {
+      "id": "cary-apex",
+      "name": "Cary & Apex",
+      "stateOrRegion": "NC",
+      "postalCodes": ["27511", "27513", "27502", "27523"],
+      "isPrimary": false,
+      "description": "Design-build patios, drainage improvements, and recurring turf programs."
+    },
+    {
+      "id": "wake-forest",
+      "name": "Wake Forest",
+      "stateOrRegion": "NC",
+      "postalCodes": ["27587"],
+      "isPrimary": false,
+      "description": "Residential planting beds, mulching, and fall aeration & overseeding."
+    }
+  ],
+  "testimonials": [
+    {
+      "id": "review-marcus-t",
+      "authorName": "Marcus T.",
+      "authorLocation": "North Hills, Raleigh",
+      "quote": "Oakridge regraded our soggy backyard slope and built a flagstone patio that completely solved our runoff problem while giving us a space we use every weekend.",
+      "rating": 5,
+      "source": "Google",
+      "serviceTitle": "Hardscaping & Paver Patios",
+      "featured": true
+    },
+    {
+      "id": "review-hannah-r",
+      "authorName": "Hannah R.",
+      "authorLocation": "Cary, NC",
+      "quote": "Reliable crews who actually latch the backyard gate, show up on the scheduled day, and leave our beds and walkways spotless.",
+      "rating": 5,
+      "source": "Google",
+      "serviceTitle": "Lawn Care & Mowing",
+      "featured": true
+    },
+    {
+      "id": "review-david-k",
+      "authorName": "David K.",
+      "authorLocation": "Wake Forest, NC",
+      "quote": "Their fall aeration and fescue overseeding brought our lawn back after a brutal summer. Clear written estimate and zero surprise add-ons.",
+      "rating": 5,
+      "source": "Nextdoor",
+      "serviceTitle": "Spring & Fall Cleanups",
+      "featured": false
+    }
+  ],
+  "gallery": [
+    {
+      "id": "project-north-hills-patio",
+      "title": "North Hills Flagstone Patio & Drainage",
+      "description": "Regraded backyard slope with 220 ft of French drain piping, natural flagstone patio, and evergreen screening beds.",
+      "category": "Hardscaping & Drainage",
+      "featured": true,
+      "image": {
+        "src": "/images/oakridge/patio-after.svg",
+        "alt": "Completed flagstone patio framed by landscaped beds and healthy turf",
+        "width": 800,
+        "height": 520
+      },
+      "beforeImage": {
+        "src": "/images/oakridge/patio-before.svg",
+        "alt": "Uneven backyard lawn with standing water prior to regrading and patio installation",
+        "width": 800,
+        "height": 520
+      }
+    },
+    {
+      "id": "project-cary-lawn-renovation",
+      "title": "Cary Curb Appeal & Turf Renovation",
+      "description": "Full bed edging, soil amendment, dwarf holly plantings, and tall fescue sod installation.",
+      "category": "Turf & Planting",
+      "featured": true,
+      "image": {
+        "src": "/images/oakridge/lawn-care.svg",
+        "alt": "Striped emerald residential lawn with mulched front walkway beds",
+        "width": 800,
+        "height": 520
+      }
+    }
+  ],
+  "seo": {
+    "defaultTitle": "Oakridge Outdoor & Turf | Landscaping & Lawn Care in Raleigh, NC",
+    "titleTemplate": "%s | Oakridge Outdoor & Turf",
+    "defaultDescription": "Licensed US landscaping, lawn care, custom paver patios, and yard drainage across Raleigh, Cary, and Wake Forest, NC. Request a free on-site estimate.",
+    "canonicalBaseUrl": "https://oakridgeoutdoor.example",
+    "keywords": [
+      "landscaping raleigh nc",
+      "lawn care raleigh",
+      "paver patios cary nc",
+      "yard drainage wake county"
+    ],
+    "openGraphImage": {
+      "src": "/images/oakridge/og-cover.svg",
+      "alt": "Oakridge Outdoor & Turf — Raleigh Landscaping & Hardscaping",
+      "width": 1200,
+      "height": 630
+    },
+    "robots": {
+      "index": true,
+      "follow": true
+    },
+    "schemaOrgType": "LandscapingBusiness"
+  },
+  "website": {
+    "siteId": "oakridge-outdoor",
+    "primaryDomain": "oakridgeoutdoor.example",
+    "additionalDomains": ["www.oakridgeoutdoor.example"],
+    "locale": "en-US",
+    "navigation": {
+      "items": [
+        { "label": "Services", "href": "#services" },
+        { "label": "Seasonal Care", "href": "#seasonal-care" },
+        { "label": "Projects", "href": "#gallery" },
+        { "label": "Service Areas", "href": "#service-areas" },
+        { "label": "Reviews", "href": "#testimonials" }
+      ],
+      "primaryCta": { "label": "Free Estimate", "href": "#estimate" }
+    },
+    "sections": {
+      "hero": {
+        "headline": "Dependable Landscaping & Outdoor Living in Raleigh, NC",
+        "subheadline": "Oakridge Outdoor & Turf helps Triangle homeowners keep lawns lush, planting beds crisp, and custom stonework built to endure.",
+        "primaryCta": { "label": "Request a Free Estimate", "href": "#estimate" },
+        "secondaryCta": { "label": "Explore Services", "href": "#services" },
+        "backgroundImage": {
+          "src": "/images/oakridge/hero-landscape.svg",
+          "alt": "Landscaped residential backyard with stone patio, manicured lawn, and shade trees",
+          "width": 960,
+          "height": 640,
+          "caption": "Custom outdoor living & turf care across Greater Raleigh"
+        }
+      },
+      "enabledSections": [
+        "hero",
+        "trustSignals",
+        "services",
+        "seasonal",
+        "gallery",
+        "serviceAreas",
+        "testimonials",
+        "estimate"
+      ]
+    },
+    "footer": {
+      "copyrightName": "Oakridge Outdoor & Turf LLC",
+      "legalLinks": [
+        { "label": "Request Estimate", "href": "#estimate" },
+        { "label": "Service Areas", "href": "#service-areas" }
+      ],
+      "showServiceAreas": true
+    },
+    "features": {
+      "enableLeadForm": true,
+      "enableTestimonials": true,
+      "enableGallery": true
+    }
+  },
+  "industryConfig": {
+    "services": {
+      "sectionTitle": "Landscaping & Lawn Care Services",
+      "sectionSubtitle": "Tailored maintenance programs and outdoor construction built for North Carolina clay soil and four-season weather.",
+      "serviceCategories": [
+        "lawn-care",
+        "landscape-design",
+        "hardscaping",
+        "drainage-and-grading",
+        "seasonal-cleanup"
+      ],
+      "propertyTypes": ["residential", "commercial", "hoa"],
+      "offersRecurringMaintenance": true,
+      "offersDesignBuild": true,
+      "seasonalHighlights": [
+        {
+          "season": "spring",
+          "title": "Spring Cleanup & Mulch Refresh",
+          "summary": "Bed edging, pre-emergent weed control, perennial division, and triple-shredded hardwood mulch.",
+          "recommendedServices": ["Spring Bed Cleanup", "Hardwood Mulch", "Pre-Emergent Application"]
+        },
+        {
+          "season": "summer",
+          "title": "Turf Health & Water Management",
+          "summary": "Precision mowing heights for Bermuda, Zoysia, and fescue plus drainage inspections during summer storms.",
+          "recommendedServices": ["Weekly Lawn Care", "Shrub Pruning", "Drainage Check"]
+        },
+        {
+          "season": "fall",
+          "title": "Core Aeration & Leaf Removal",
+          "summary": "Heavy-duty core aeration, cool-season tall fescue overseeding, and complete leaf clearing.",
+          "recommendedServices": ["Aeration & Overseeding", "Leaf Removal", "Soil Conditioning"]
+        },
+        {
+          "season": "winter",
+          "title": "Dormant Pruning & Patio Builds",
+          "summary": "Structural tree and shrub pruning during dormancy alongside off-season hardscape installations.",
+          "recommendedServices": ["Dormant Pruning", "Paver Patios", "Retaining Walls"]
+        }
+      ]
+    },
+    "serviceAreas": {
+      "sectionTitle": "Serving Greater Raleigh & Wake County",
+      "sectionSubtitle": "Prompt local crews dispatched from our Raleigh shop across neighboring Triangle neighborhoods.",
+      "primaryMetroLabel": "Raleigh-Durham Triangle",
+      "coverageRadiusMiles": 25,
+      "countyCoverage": ["Wake County", "Durham County", "Chatham County"],
+      "climateZoneOrHardinessNote": "USDA Zone 8a — specialized care for Tall Fescue, Bermuda, Zoysia, and native Carolina plantings.",
+      "travelFeePolicy": "Zero travel surcharge within 25 miles of Downtown Raleigh."
+    },
+    "trustSignals": {
+      "sectionTitle": "Licensed, Insured & Built for Lasting Curb Appeal",
+      "licensedAndInsured": true,
+      "licenseLabel": "NC Licensed Landscape Contractor",
+      "bonded": true,
+      "workersCompCovered": true,
+      "yearsExperienceHighlight": "10+ Years Serving Wake County",
+      "certifications": [
+        "NALP Member",
+        "ICPI Certified Hardscape Installer",
+        "NC Pesticide Applicator Licensed"
+      ],
+      "guarantees": [
+        "Itemized Written Estimates Before Work Begins",
+        "100% Workmanship & Clean-Jobsite Guarantee"
+      ],
+      "badges": [
+        {
+          "id": "badge-icpi",
+          "label": "ICPI Hardscape Certified",
+          "detail": "Patios & retaining walls built to base compaction standards."
+        },
+        {
+          "id": "badge-insured",
+          "label": "$2M Liability & Workers’ Comp",
+          "detail": "Full commercial coverage protecting every residential property."
+        }
+      ]
+    },
+    "gallery": {
+      "sectionTitle": "Recent Raleigh Area Transformations",
+      "sectionSubtitle": "Before-and-after drainage fixes, custom stone patios, and residential turf renovations.",
+      "enableBeforeAfterComparison": true,
+      "featuredProjectTypes": ["patio-hardscape", "lawn-renovation", "drainage-solution"],
+      "projectSpotlights": [
+        {
+          "id": "spotlight-north-hills",
+          "title": "North Hills Slope Grading & Flagstone Terrace",
+          "locationLabel": "Raleigh, NC",
+          "projectType": "patio-hardscape",
+          "scopeSummary": "Solved chronic backyard runoff with 220 linear feet of French drain and installed a 420 sq ft Pennsylvania flagstone terrace.",
+          "completionTimeframe": "9 business days",
+          "materialsUsed": ["Pennsylvania Flagstone", "Washed #57 Granite", "Schedule 40 PVC"]
+        },
+        {
+          "id": "spotlight-cary-curb",
+          "title": "Cary Entryway Walk & Turf Renewal",
+          "locationLabel": "Cary, NC",
+          "projectType": "lawn-renovation",
+          "scopeSummary": "Replaced compacted clay lawn with compost-amended topsoil, tall fescue sod, and evergreen foundation plantings.",
+          "completionTimeframe": "4 business days",
+          "materialsUsed": ["Tall Fescue Sod", "Triple-Shredded Hardwood", "Dwarf Yaupon Holly"]
+        }
+      ]
+    },
+    "testimonials": {
+      "sectionTitle": "What Local Homeowners Say",
+      "sectionSubtitle": "Consistent 5-star feedback across recurring maintenance, drainage, and custom patio projects.",
+      "aggregateRating": {
+        "averageRating": 4.9,
+        "reviewCount": 142,
+        "sourceLabel": "Google & Nextdoor Reviews"
+      },
+      "highlightedReviewSource": "Google"
+    },
+    "conversion": {
+      "estimateCtaLabel": "Request a Free Estimate",
+      "estimateSectionHeading": "Schedule Your On-Site Estimate",
+      "estimateSectionSubheading": "Share a few details about your lawn or outdoor project and our Raleigh estimator will follow up to book a walkthrough.",
+      "responseTimePromise": "Same- or next-business-day response",
+      "freeEstimateNote": "Complimentary on-site measurement and written itemized estimate",
+      "financingAvailable": true,
+      "preferredContactMethods": ["phone", "email", "text"],
+      "estimateFormConfig": {
+        "projectTypeOptions": [
+          "Recurring Lawn Maintenance",
+          "Landscape Design & Planting",
+          "Paver Patio or Retaining Wall",
+          "Yard Drainage & Grading",
+          "Spring / Fall Cleanup & Aeration"
+        ],
+        "propertySizeOptions": [
+          "Standard Lot (Under 1/4 Acre)",
+          "Medium Lot (1/4 to 1/2 Acre)",
+          "Large Estate (1/2+ Acre)",
+          "Commercial / HOA Property"
+        ],
+        "timelineOptions": [
+          "As soon as possible",
+          "Within 2–4 weeks",
+          "Next season / planning ahead"
+        ],
+        "budgetRangeOptions": [
+          "Under $1,500",
+          "$1,500 – $5,000",
+          "$5,000 – $15,000",
+          "$15,000+"
+        ],
+        "requireAddress": true,
+        "showPreferredContactMethod": true
+      }
+    }
+  }
+}
