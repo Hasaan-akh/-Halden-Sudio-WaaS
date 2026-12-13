@@ -1,7 +1,7 @@
 # Halden Studio — Current Status
 
 **Last Updated:** 2026-12-13  
-**Active Block:** Blocks 6.1–6.3 — Production Website Shell (`Completed — Awaiting Approval for Block 7 / Block 8`)
+**Active Block:** Development Block 7 — Reference Client & Cloudflare Deployment (`Completed — Awaiting Approval for Block 8`)
 
 ---
 
@@ -13,49 +13,52 @@
 - **Development Block 4 (Initialize Next.js Website Engine):** Completed
 - **Development Block 5 (Core Design System in `packages/core`):** Completed
 - **Development Block 6 (US Landscaping Industry Module in `packages/industries`):** Completed
-- **Blocks 6.1–6.3 (Production Website Shell in `apps/site-engine` & Reference Client Config):** Completed — **awaiting user review and approval**
-- **Cloudflare Pages Deployment & Multi-Client CI (Block 7 / Block 8):** Pending
+- **Blocks 6.1–6.3 (Production Website Shell in `apps/site-engine`):** Completed
+- **Development Block 7 (Reference Client & Cloudflare Pages Readiness):** Completed — **awaiting user review and approval**
+- **Development Block 8 (Multi-Client Isolation & CI Verification):** Not started
+- **Phase 2 (Client Portal, Database, Auth, Analytics, Additional Verticals):** Not started
 
 ---
 
 ## Current Block
 
-**Blocks 6.1–6.3 (Production Website Shell)** converted `apps/site-engine` from `DesignSystemDemo` into a configuration-driven, statically exported (`output: 'export'`) business website engine backed by Zod-validated client configurations under `clients/`, `@halden-studio/core`, and `@halden-studio/industries`.
+**Development Block 7** finalized the `oakridge-outdoor` reference US landscaping client website, hardened client/server isolation so `leadRouting` never serializes into static HTML or browser JavaScript bundles, wired Turnstile form slot support inside `LeadEstimateSectionClient`, added Cloudflare Pages deployment artifacts (`functions/api/leads.ts`, `apps/site-engine/wrangler.toml`, `apps/site-engine/public/_headers`, `.env.example`), verified the complete static export (`apps/site-engine/out/`), and updated project documentation.
 
 ---
 
 ## Completed Work
 
-- **Block 1 (Completed):** Established permanent documentation, governance rules, `.gitignore`, `.env.example`, and `docs/*`.
-- **Block 2 (Completed):** Initialized `pnpm@9.15.4` monorepo workspace, `tsconfig.base.json`, and workspace package skeletons.
-- **Block 3 (Completed):** Implemented `@halden-studio/shared-types` and `@halden-studio/config-schema` (Zod schemas, validators, industry extension composer, and 5 unit tests).
-- **Block 4 (Completed):** Initialized Next.js 15 App Router, React 19, TypeScript, and Tailwind CSS v4 inside `apps/site-engine` connected to workspace packages.
-- **Block 5 (Completed):** Implemented `@halden-studio/core` design tokens (including Tailwind v4 `@theme inline` color and typography scale bridging), `ThemeProvider`, 5 UI primitives (`Button`, `Container`, `Section`, `Heading`, `Link`), and unit/SSR tests (`3/3`).
-- **Block 6 (Completed):** Implemented `@halden-studio/industries` (`us-landscaping`) schemas, client-agnostic content/SEO default helpers, 8 reusable landscaping section components, and `4/4` unit/SSR tests.
-- **Blocks 6.1–6.3 (Completed):**
-  - **Block 6.1 — Client Configuration Integration:** Created `apps/site-engine/src/lib/client-config.ts` (`resolveClientsDirectory`, `resolveClientId`, `loadClientConfig`) reading `clients/<HALDEN_CLIENT_ID>/client.config.json` with strict slug checks, missing/malformed error handling, `validateLandscapingClientConfig` validation, and `business.id` matching. Added reference client `clients/oakridge-outdoor/client.config.json` and local assets in `apps/site-engine/public/images/oakridge/`.
-  - **Block 6.2 — Production Website Shell:** Removed `DesignSystemDemo.tsx` and built `SiteHeader`, `MobileNavigation`, `SiteFooter`, `SectionWrapper`, `SiteShell`, and `SectionRenderer` (ordered dynamic rendering over `website.sections.enabledSections`, feature flag handling, strict error on unsupported sections). Added `@source "../../../../packages/industries/src";` in `globals.css`.
-  - **Block 6.3 — SEO, Static Export & Lead Capture Infrastructure:** Added `apps/site-engine/src/lib/seo.ts` (`buildSiteMetadata`, `buildSitemapEntries`, `buildRobotsConfig`, `buildLocalBusinessJsonLd`, XSS-safe `serializeJsonLd`), wired `layout.tsx`, `page.tsx`, `sitemap.ts`, and `robots.ts`, enabled `output: 'export'` and `images: { unoptimized: true }` in `next.config.ts`, built `LeadEstimateSectionClient` + `src/lib/lead-capture.ts`, and added Cloudflare Pages Function `functions/api/leads.ts` supporting Zod validation, Turnstile verification, and `HALDEN_LEAD_WEBHOOK_URL` webhook routing (`PD-04`).
-  - **Verification:** Verified `18/18` unit/SSR tests (`3` core, `5` config-schema, `4` industries, `6` site-engine), full workspace typecheck, `next build` static export into `apps/site-engine/out/`, and strict rejection when `HALDEN_CLIENT_ID=""`.
+- **Blocks 1–5 (Completed):** Governance docs, `pnpm@9.15.4` monorepo, `@halden-studio/shared-types`, `@halden-studio/config-schema`, `apps/site-engine`, and `@halden-studio/core` design tokens/primitives.
+- **Block 6 (Completed):** `@halden-studio/industries` (`us-landscaping`) schemas, client-agnostic content/SEO defaults, and 8 landscaping section components.
+- **Blocks 6.1–6.3 (Completed):** Build-time `HALDEN_CLIENT_ID` config loader, responsive `SiteShell` + ordered dynamic `SectionRenderer`, SEO (`Metadata`, `sitemap.xml`, `robots.txt`, `LandscapingBusiness` JSON-LD), Next.js `output: 'export'` (`PD-01`), Cloudflare Pages Function `apps/site-engine/functions/api/leads.ts` (`PD-04`), and `suppressHydrationWarning` on root `html`/`body`.
+- **Block 7 (Completed):**
+  - Audited and documented `clients/oakridge-outdoor/client.config.json` and `clients/oakridge-outdoor/README.md` with clear placeholder identifiers (`(919) 555-0182`, `*.oakridgeoutdoor.example`, `842 Glenwood Ave`, `NC-LSC-2094`).
+  - Stripped backend-only `leadRouting` from `SectionRenderer` -> `LeadEstimateSectionClient` (`Omit<ContactInfo, 'leadRouting'>`), added form loading/disabled submit state (`isSubmitting`), visually hidden honeypot field, and Turnstile widget + lazy client-side `api.js` script loading + reset inside `<form>` via `formFooterSlot`.
+  - Hardened `apps/site-engine/functions/api/leads.ts` (`415` Content-Type check, `32 KB` payload size cap/`413`, honeypot rejection, `8s` `AbortSignal.timeout` + error handling on Turnstile `siteverify` and webhook forwarding, and provider-independent `LeadEmailAdapter` placeholder while `PD-04` email provider remains `[OPEN]`).
+  - Added root `/functions/api/leads.ts` re-exporting `apps/site-engine/functions/api/leads.ts` so both Cloudflare Pages Git root deployments (`/`) and Wrangler CLI deployments (`apps/site-engine`) share one handler.
+  - Added `apps/site-engine/wrangler.toml`, `apps/site-engine/public/_headers`, and updated `/.env.example`, `README.md`, and `docs/ARCHITECTURE.md`.
+  - Verified `19/19` unit/SSR/mocked-integration tests (`3` core, `5` config-schema, `4` industries, `7` site-engine including mocked Turnstile/webhook/email-adapter flows), `npm run typecheck`, `npm run validate:workspaces`, `npm run lint`, and `HALDEN_CLIENT_ID=oakridge-outdoor npm run build` static export (`out/index.html`, `404.html`, `robots.txt`, `sitemap.xml`, `_headers`, `/images/oakridge/*.svg`, zero leaked secrets or `node:fs` in exported HTML/JS).
 
 ---
 
 ## Outstanding Work
 
-- **Block 7 Deployment Wiring:** Configure Cloudflare Pages deployment pipeline, environment variable binding, and domain provisioning (`PD-05`), plus choose and wire the specific transactional email provider in `functions/api/leads.ts` (left `[OPEN]` in `PD-04`).
-- **Block 8:** Multi-Client Isolation & CI Verification (add a second test client under `clients/`, GitHub Actions CI workflow).
+- **Block 7 Remaining External / Deferred Items:**
+  - Live deployment to Cloudflare Pages (`wrangler pages deploy` or Git integration) and live Turnstile verification have **not** been executed in this container.
+  - Transactional email provider integration in `functions/api/leads.ts` remains `[OPEN]` per `PD-04` (webhook delivery via `HALDEN_LEAD_WEBHOOK_URL` is implemented; live email delivery awaits provider selection).
+  - Domain provisioning workflow (`PD-05`) remains `[PROPOSED]`.
+- **Block 8:** Multi-Client Isolation & CI Verification (second test client under `clients/` + GitHub Actions CI).
 - **Blocks 9–12:** Phase 2 Client Portal (`apps/portal`), CMS, Analytics, and Additional Industry Modules.
 
 ---
 
 ## Blockers & Notes
 
-- **No blockers** for Blocks 6.1–6.3.
-- **Environment Note:** `apps/site-engine`'s `dev` and `build` scripts default unset `HALDEN_CLIENT_ID` to `oakridge-outdoor` via `${HALDEN_CLIENT_ID-oakridge-outdoor}` so empty `HALDEN_CLIENT_ID=""` still fails strictly as required while local/CI preview commands work out of the box.
-- **Confirmed vs. Pending Decisions:** `PD-01` and `PD-04` are `[DECIDED]` in `docs/DECISIONS.md` (transactional email provider remains `[OPEN]`); `PD-03`, `PD-05`, and `PD-06` remain `[PROPOSED]`.
+- **No blockers** in local repository state.
+- **Confirmed vs. Pending Decisions:** `PD-01` and `PD-04` are `[DECIDED]` in `docs/DECISIONS.md` (email provider sub-decision `[OPEN]`); `PD-03`, `PD-05`, and `PD-06` remain `[PROPOSED]`.
 
 ---
 
 ## Exact Next Action
 
-**Awaiting user approval:** Review the production website shell (`apps/site-engine`), reference client `oakridge-outdoor`, static export (`apps/site-engine/out`), and lead capture scaffolding, then approve moving to Cloudflare deployment wiring / transactional email provider selection (**Block 7** finalization) or **Block 8 — Multi-Client Isolation & CI Verification**.
+**Awaiting user review and approval:** Inspect the Block 7 reference client (`oakridge-outdoor`), static export (`apps/site-engine/out`), and Cloudflare Pages configuration/documentation, then approve starting **Block 8 — Multi-Client Isolation & CI Verification** (or resolving the `PD-04` email provider / `PD-05` provisioning workflow).

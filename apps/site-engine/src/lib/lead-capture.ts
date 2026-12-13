@@ -21,6 +21,7 @@ export const leadSubmissionSchema = z.object({
   propertyAddress: z.string().trim().max(240).optional(),
   projectNotes: z.string().trim().max(2000).optional(),
   turnstileToken: z.string().trim().max(2048).optional(),
+  honeypot: z.string().max(240).optional(),
 });
 
 export type LeadSubmission = z.output<typeof leadSubmissionSchema>;
@@ -32,9 +33,33 @@ export interface LeadDispatchPayload {
   ccEmails: string[];
   replyTo: string;
   webhookUrl?: string;
-  lead: Omit<LeadSubmission, 'turnstileToken'>;
+  lead: Omit<LeadSubmission, 'turnstileToken' | 'honeypot'>;
   submittedAt: string;
 }
+
+export type LeadEmailDeliveryStatus = 'unconfigured' | 'sent';
+
+export interface LeadEmailAdapterResult {
+  status: LeadEmailDeliveryStatus;
+  provider?: string;
+}
+
+export interface LeadEmailAdapter {
+  sendLeadEmail(
+    payload: LeadDispatchPayload,
+    env: Record<string, string | undefined>
+  ): Promise<LeadEmailAdapterResult>;
+}
+
+/**
+ * Provider-independent email adapter placeholder while the transactional email
+ * provider decision (PD-04) remains open.
+ */
+export const unconfiguredLeadEmailAdapter: LeadEmailAdapter = {
+  async sendLeadEmail() {
+    return { status: 'unconfigured' };
+  },
+};
 
 export function parseLeadSubmission(input: unknown): ValidationResult<LeadSubmission> {
   const result = leadSubmissionSchema.safeParse(input);
@@ -58,7 +83,7 @@ export function buildLeadDispatchPayload(
   routing: LeadRoutingConfig,
   submittedAt = new Date().toISOString()
 ): LeadDispatchPayload {
-  const { turnstileToken: _token, ...lead } = submission;
+  const { turnstileToken: _token, honeypot: _honeypot, ...lead } = submission;
   const prefix = routing.subjectPrefix?.trim() || '[Website Lead]';
 
   return {

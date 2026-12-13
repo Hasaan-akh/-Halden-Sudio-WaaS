@@ -1,4 +1,4 @@
-import type { FormEventHandler } from 'react';
+import type { FormEventHandler, ReactNode } from 'react';
 import {
   Button,
   Container,
@@ -11,11 +11,13 @@ import type { LandscapingConversionConfig } from '../schema.js';
 
 export interface LandscapingEstimateSectionProps {
   id?: string;
-  contact: ContactInfo;
+  contact: Omit<ContactInfo, 'leadRouting'>;
   conversion: LandscapingConversionConfig;
   formAction?: string;
   formMethod?: 'post' | 'get';
   onSubmit?: FormEventHandler<HTMLFormElement>;
+  formFooterSlot?: ReactNode;
+  isSubmitting?: boolean;
   className?: string;
 }
 
@@ -35,6 +37,8 @@ export function LandscapingEstimateSection({
   formAction,
   formMethod = 'post',
   onSubmit,
+  formFooterSlot,
+  isSubmitting = false,
   className,
 }: LandscapingEstimateSectionProps) {
   const { estimateFormConfig } = conversion;
@@ -133,6 +137,17 @@ export function LandscapingEstimateSection({
               onSubmit={onSubmit}
               className="rounded-surface border border-brand-border bg-brand-background p-6 shadow-token-sm sm:p-8"
             >
+              <div className="hidden" aria-hidden="true">
+                <label htmlFor="hs-estimate-company-website">Company Website</label>
+                <input
+                  id="hs-estimate-company-website"
+                  name="companyWebsite"
+                  type="text"
+                  tabIndex={-1}
+                  autoComplete="off"
+                />
+              </div>
+
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label
@@ -326,9 +341,17 @@ export function LandscapingEstimateSection({
                 </div>
               </div>
 
+              {formFooterSlot ? <div className="mt-5">{formFooterSlot}</div> : null}
+
               <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <Button type="submit" variant="primary" size="lg">
-                  {conversion.estimateCtaLabel}
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="lg"
+                  disabled={isSubmitting}
+                  aria-busy={isSubmitting || undefined}
+                >
+                  {isSubmitting ? 'Submitting...' : conversion.estimateCtaLabel}
                 </Button>
                 <p className="text-xs text-brand-muted">
                   Your estimate request goes directly to our local team.

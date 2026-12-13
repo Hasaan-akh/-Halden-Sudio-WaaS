@@ -22,6 +22,7 @@ import {
   resolveEnabledSections,
   SectionRenderer,
 } from '../components/sections/SectionRenderer';
+import { LeadEstimateSectionClient } from '../components/sections/LeadEstimateSectionClient';
 
 describe('@halden-studio/site-engine', () => {
   it('loads and validates the reference oakridge-outdoor configuration via HALDEN_CLIENT_ID', () => {
@@ -149,6 +150,43 @@ describe('@halden-studio/site-engine', () => {
     assert.match(html, /What Local Homeowners Say/);
     assert.match(html, /Schedule Your On-Site Estimate/);
     assert.match(html, /Oakridge Outdoor &amp; Turf LLC\. All rights reserved\./);
+
+    const renderedSections = [...html.matchAll(/data-section-type="([^"]+)"/g)].map(
+      (match) => match[1]
+    );
+    assert.deepEqual(renderedSections, [
+      'hero',
+      'trustSignals',
+      'services',
+      'seasonal',
+      'gallery',
+      'serviceAreas',
+      'testimonials',
+      'estimate',
+    ]);
+
+    assert.doesNotMatch(html, /estimates@oakridgeoutdoor\.example/);
+    assert.doesNotMatch(html, /dispatch@oakridgeoutdoor\.example/);
+    assert.doesNotMatch(html, /\[Oakridge Estimate\]/);
+  });
+
+  it('renders accessible estimate form fields and hidden honeypot input', () => {
+    const config = loadClientConfig({ clientId: 'oakridge-outdoor' });
+    const { leadRouting: _leadRouting, ...publicContact } = config.contact;
+
+    const html = renderToStaticMarkup(
+      <LeadEstimateSectionClient
+        siteId={config.business.id}
+        contact={publicContact}
+        conversion={config.industryConfig.conversion}
+      />
+    );
+
+    assert.match(html, /for="hs-estimate-name"/);
+    assert.match(html, /id="hs-estimate-name"/);
+    assert.match(html, /name="companyWebsite"/);
+    assert.match(html, /tabIndex="-1"/i);
+    assert.match(html, /aria-hidden="true"/);
   });
 
   it('generates config-driven SEO metadata, sitemap, robots, and LocalBusiness JSON-LD', () => {
@@ -175,7 +213,16 @@ describe('@halden-studio/site-engine', () => {
     assert.match(serialized, /\\u003cscript>/);
   });
 
-  it('validates lead submissions and handles Pages Function POST requests safely', async () => {
+  it('validates lead submissions, enforces abuse guards, and handles Turnstile, webhook, and email adapter mocks', async () => {
+    const rootFunctionSource = fs.readFileSync(
+      path.resolve(process.cwd(), '../../functions/api/leads.ts'),
+      'utf8'
+    );
+    assert.match(
+      rootFunctionSource,
+      /export\s*\{\s*onRequestPost\s*\}\s*from\s*'\.\.\/\.\.\/apps\/site-engine\/functions\/api\/leads'/
+    );
+
     const validLead = {
       siteId: 'oakridge-outdoor',
       name: 'Jordan Avery',
@@ -186,7 +233,11 @@ describe('@halden-studio/site-engine', () => {
       propertyAddress: '27609',
     };
 
-    const parsed = parseLeadSubmission(validLead);
+    const parsed = parseLeadSubmission({
+      ...validLead,
+      turnstileToken: 'tok-123',
+      honeypot: '',
+    });
     assert.equal(parsed.success, true);
     if (!parsed.success) {
       assert.fail('Expected valid lead payload to pass');
@@ -200,7 +251,43 @@ describe('@halden-studio/site-engine', () => {
       dispatch.subject,
       '[Oakridge] Paver Patio or Retaining Wall — Jordan Avery'
     );
+    assert.equal('turnstileToken' in dispatch.lead, false);
+    assert.equal('honeypot' in dispatch.lead, false);
 
+    // 415 Unsupported Content-Type
+    const badContentTypeRes = await onRequestPost({
+      request: new Request('https://oakridgeoutdoor.example/api/leads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify(validLead),
+      }),
+      env: { HALDEN_LEAD_RECIPIENT_EMAIL: 'estimates@oakridgeoutdoor.example' },
+    });
+    assert.equal(badContentTypeRes.status, 415);
+
+    // 400 Invalid JSON syntax
+    const invalidJsonRes = await onRequestPost({
+      request: new Request('https://oakridgeoutdoor.example/api/leads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{ not-json',
+      }),
+      env: { HALDEN_LEAD_RECIPIENT_EMAIL: 'estimates@oakridgeoutdoor.example' },
+    });
+    assert.equal(invalidJsonRes.status, 400);
+
+    // 413 Oversized payload
+    const oversizedRes = await onRequestPost({
+      request: new Request('https://oakridgeoutdoor.example/api/leads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...validLead, projectNotes: 'a'.repeat(35_000) }),
+      }),
+      env: { HALDEN_LEAD_RECIPIENT_EMAIL: 'estimates@oakridgeoutdoor.example' },
+    });
+    assert.equal(oversizedRes.status, 413);
+
+    // 400 Schema validation failure
     const badRes = await onRequestPost({
       request: new Request('https://oakridgeoutdoor.example/api/leads', {
         method: 'POST',
@@ -211,6 +298,43 @@ describe('@halden-studio/site-engine', () => {
     });
     assert.equal(badRes.status, 400);
 
+    // 400 Honeypot triggered
+    const honeypotRes = await onRequestPost({
+      request: new Request('https://oakridgeoutdoor.example/api/leads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...validLead, honeypot: 'https://spam.example' }),
+      }),
+      env: { HALDEN_LEAD_RECIPIENT_EMAIL: 'estimates@oakridgeoutdoor.example' },
+    });
+    assert.equal(honeypotRes.status, 400);
+
+    // 403 Missing Turnstile token when secret is configured
+    const missingTurnstileRes = await onRequestPost({
+      request: new Request('https://oakridgeoutdoor.example/api/leads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(validLead),
+      }),
+      env: {
+        TURNSTILE_SECRET_KEY: 'test-secret',
+        HALDEN_LEAD_RECIPIENT_EMAIL: 'estimates@oakridgeoutdoor.example',
+      },
+    });
+    assert.equal(missingTurnstileRes.status, 403);
+
+    // 503 Missing recipient email routing
+    const missingRoutingRes = await onRequestPost({
+      request: new Request('https://oakridgeoutdoor.example/api/leads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(validLead),
+      }),
+      env: {},
+    });
+    assert.equal(missingRoutingRes.status, 503);
+
+    // Default unconfigured email adapter without webhook
     const okRes = await onRequestPost({
       request: new Request('https://oakridgeoutdoor.example/api/leads', {
         method: 'POST',
@@ -220,7 +344,162 @@ describe('@halden-studio/site-engine', () => {
       env: { HALDEN_LEAD_RECIPIENT_EMAIL: 'estimates@oakridgeoutdoor.example' },
     });
     assert.equal(okRes.status, 200);
-    const body = (await okRes.json()) as { ok: boolean };
-    assert.equal(body.ok, true);
+    const okBody = (await okRes.json()) as {
+      ok: boolean;
+      deliveredVia: string[];
+      emailStatus: string;
+    };
+    assert.equal(okBody.ok, true);
+    assert.deepEqual(okBody.deliveredVia, ['validated']);
+    assert.equal(okBody.emailStatus, 'unconfigured');
+
+    // Mocked fetch scenarios for Turnstile + webhook
+    const originalFetch = globalThis.fetch;
+    try {
+      const capturedCalls: Array<{ url: string; init?: RequestInit }> = [];
+
+      // Scenario A: Turnstile pass + webhook pass
+      globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        capturedCalls.push({ url, init });
+        if (url === 'https://challenges.cloudflare.com/turnstile/v0/siteverify') {
+          return new Response(JSON.stringify({ success: true }), { status: 200 });
+        }
+        if (url === 'https://hooks.example.test/leads') {
+          return new Response(JSON.stringify({ received: true }), { status: 202 });
+        }
+        throw new Error(`Unexpected fetch URL: ${url}`);
+      }) as typeof fetch;
+
+      const mockedSuccessRes = await onRequestPost({
+        request: new Request('https://oakridgeoutdoor.example/api/leads', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'CF-Connecting-IP': '203.0.113.42',
+          },
+          body: JSON.stringify({
+            ...validLead,
+            turnstileToken: 'mock-turnstile-token',
+          }),
+        }),
+        env: {
+          TURNSTILE_SECRET_KEY: 'turnstile-secret',
+          HALDEN_LEAD_RECIPIENT_EMAIL: 'estimates@oakridgeoutdoor.example',
+          HALDEN_LEAD_CC_EMAILS: 'dispatch@oakridgeoutdoor.example',
+          HALDEN_LEAD_SUBJECT_PREFIX: '[Oakridge Estimate]',
+          HALDEN_LEAD_WEBHOOK_URL: 'https://hooks.example.test/leads',
+        },
+      });
+      assert.equal(mockedSuccessRes.status, 200);
+      const mockedSuccessBody = (await mockedSuccessRes.json()) as {
+        ok: boolean;
+        deliveredVia: string[];
+        emailStatus: string;
+        subject: string;
+      };
+      assert.equal(mockedSuccessBody.ok, true);
+      assert.deepEqual(mockedSuccessBody.deliveredVia, ['webhook']);
+      assert.equal(mockedSuccessBody.emailStatus, 'unconfigured');
+      assert.equal(
+        mockedSuccessBody.subject,
+        '[Oakridge Estimate] Paver Patio or Retaining Wall — Jordan Avery'
+      );
+
+      assert.equal(capturedCalls.length, 2);
+      const turnstileForm = new URLSearchParams(String(capturedCalls[0]?.init?.body));
+      assert.equal(turnstileForm.get('secret'), 'turnstile-secret');
+      assert.equal(turnstileForm.get('response'), 'mock-turnstile-token');
+      assert.equal(turnstileForm.get('remoteip'), '203.0.113.42');
+
+      const webhookBody = JSON.parse(String(capturedCalls[1]?.init?.body)) as {
+        recipientEmail: string;
+        ccEmails: string[];
+        replyTo: string;
+        lead: Record<string, unknown>;
+      };
+      assert.equal(webhookBody.recipientEmail, 'estimates@oakridgeoutdoor.example');
+      assert.deepEqual(webhookBody.ccEmails, ['dispatch@oakridgeoutdoor.example']);
+      assert.equal(webhookBody.replyTo, 'jordan@example.com');
+      assert.equal('turnstileToken' in webhookBody.lead, false);
+
+      // Scenario B: Turnstile failure returns 403
+      globalThis.fetch = (async () =>
+        new Response(JSON.stringify({ success: false }), { status: 200 })) as typeof fetch;
+
+      const failedTurnstileRes = await onRequestPost({
+        request: new Request('https://oakridgeoutdoor.example/api/leads', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...validLead, turnstileToken: 'bad-token' }),
+        }),
+        env: {
+          TURNSTILE_SECRET_KEY: 'turnstile-secret',
+          HALDEN_LEAD_RECIPIENT_EMAIL: 'estimates@oakridgeoutdoor.example',
+        },
+      });
+      assert.equal(failedTurnstileRes.status, 403);
+
+      // Scenario C: Turnstile network error returns 403
+      globalThis.fetch = (async () => {
+        throw new Error('Network unreachable');
+      }) as typeof fetch;
+
+      const erroredTurnstileRes = await onRequestPost({
+        request: new Request('https://oakridgeoutdoor.example/api/leads', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...validLead, turnstileToken: 'tok' }),
+        }),
+        env: {
+          TURNSTILE_SECRET_KEY: 'turnstile-secret',
+          HALDEN_LEAD_RECIPIENT_EMAIL: 'estimates@oakridgeoutdoor.example',
+        },
+      });
+      assert.equal(erroredTurnstileRes.status, 403);
+
+      // Scenario D: Upstream webhook error returns 502
+      globalThis.fetch = (async () =>
+        new Response('Bad Gateway', { status: 500 })) as typeof fetch;
+
+      const failedWebhookRes = await onRequestPost({
+        request: new Request('https://oakridgeoutdoor.example/api/leads', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(validLead),
+        }),
+        env: {
+          HALDEN_LEAD_RECIPIENT_EMAIL: 'estimates@oakridgeoutdoor.example',
+          HALDEN_LEAD_WEBHOOK_URL: 'https://hooks.example.test/leads',
+        },
+      });
+      assert.equal(failedWebhookRes.status, 502);
+
+      // Scenario E: Custom emailAdapter injection reports sent email delivery
+      const customEmailRes = await onRequestPost({
+        request: new Request('https://oakridgeoutdoor.example/api/leads', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(validLead),
+        }),
+        env: { HALDEN_LEAD_RECIPIENT_EMAIL: 'estimates@oakridgeoutdoor.example' },
+        emailAdapter: {
+          async sendLeadEmail(payload) {
+            assert.equal(payload.recipientEmail, 'estimates@oakridgeoutdoor.example');
+            return { status: 'sent', provider: 'mock-mailer' };
+          },
+        },
+      });
+      assert.equal(customEmailRes.status, 200);
+      const customEmailBody = (await customEmailRes.json()) as {
+        ok: boolean;
+        deliveredVia: string[];
+        emailStatus: string;
+      };
+      assert.deepEqual(customEmailBody.deliveredVia, ['email']);
+      assert.equal(customEmailBody.emailStatus, 'sent');
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 });

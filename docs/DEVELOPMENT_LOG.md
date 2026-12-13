@@ -169,3 +169,26 @@ Chronological log of completed development blocks. Update this file at the end o
   - `HALDEN_CLIENT_ID=""` build test → exited non-zero with `Error: Missing HALDEN_CLIENT_ID`
 - **GitHub Commit:** `pending (managed via AI Studio GitHub sync)`
 
+### Block 7 — Reference Client & Cloudflare Deployment Readiness
+- **Date:** 2026-12-13
+- **Status:** Completed / Verified (Local Build, Mocked Lead Tests & Static Export; External Cloudflare Deploy Pending)
+- **Summary:** Completed reference US landscaping client documentation (`oakridge-outdoor`), stripped backend `leadRouting` targets before client-boundary serialization, wired Turnstile form slot + client script loading + reset and honeypot/submitting states inside `LeadEstimateSectionClient`, hardened `functions/api/leads.ts` (`415`, `413`, honeypot, `8s` outbound timeouts, provider-independent `LeadEmailAdapter` seam), added Cloudflare Pages deployment files (`functions/api/leads.ts`, `apps/site-engine/wrangler.toml`, `apps/site-engine/public/_headers`, `.env.example`), verified static export completeness and zero secret/filesystem leaks, and updated project documentation.
+- **Files Changed:**
+  - `packages/industries/src/landscaping/components/LandscapingEstimateSection.tsx` — excluded `leadRouting` from `contact` prop type and added `formFooterSlot`, `isSubmitting`, and visually hidden honeypot input inside `<form>`
+  - `apps/site-engine/src/lib/lead-capture.ts` — added honeypot schema stripping and provider-independent `LeadEmailAdapter` / `unconfiguredLeadEmailAdapter` interface (`PD-04`)
+  - `apps/site-engine/src/components/sections/SectionRenderer.tsx` — stripped `leadRouting` from `config.contact` before passing to `LeadEstimateSectionClient`
+  - `apps/site-engine/src/components/sections/LeadEstimateSectionClient.tsx` — wired `isSubmitting`, honeypot forwarding, JSON error parsing, Turnstile container/script loader, and Turnstile reset inside `formFooterSlot`
+  - `apps/site-engine/functions/api/leads.ts` — added `415` Content-Type check, `32 KB` payload size cap (`413`), honeypot rejection, `8s` timeouts on Turnstile & webhook requests, and `emailAdapter` seam
+  - `functions/api/leads.ts` — root Cloudflare Pages Function re-exporting `apps/site-engine/functions/api/leads.ts`
+  - `apps/site-engine/wrangler.toml`, `apps/site-engine/public/_headers`, `.env.example` — Cloudflare Pages configuration, static response headers, and runtime/build env template
+  - `clients/oakridge-outdoor/README.md` — documented placeholder contact details, build command, and Cloudflare env bindings
+  - `apps/site-engine/src/__tests__/site-engine.test.tsx` — added assertions for section DOM order, absence of `leadRouting` in SSR HTML, form accessibility/honeypot markup, `415`/`413`/`400`/`403`/`503`/`502` responses, and mocked Turnstile/webhook/email-adapter `200` flows
+  - `README.md`, `docs/ARCHITECTURE.md`, `docs/CURRENT_STATUS.md`, `docs/ROADMAP.md`, `docs/DEVELOPMENT_LOG.md` — updated documentation for Block 7
+- **Tests & Verification:**
+  - `npm test` → `19/19` tests passed (`3/3` `@halden-studio/core`, `5/5` `@halden-studio/config-schema`, `4/4` `@halden-studio/industries`, `7/7` `@halden-studio/site-engine`)
+  - `npm run typecheck`, `npm run validate:workspaces`, `npm run lint` → passed across all workspace packages
+  - `HALDEN_CLIENT_ID=oakridge-outdoor npm run build` → exported static site (`apps/site-engine/out/index.html`, `404.html`, `robots.txt`, `sitemap.xml`, `_headers`, `/images/oakridge/*.svg`); verified all 8 configured sections render in order and zero `leadRouting` emails, secret env keys, or `node:fs` calls appear in exported HTML/JS
+  - Note: Live Cloudflare Pages deployment, live Turnstile verification, and live transactional email delivery (`PD-04` email provider `[OPEN]`) were not executed in this local container
+- **GitHub Commit:** `pending (managed via AI Studio GitHub sync)`
+
+

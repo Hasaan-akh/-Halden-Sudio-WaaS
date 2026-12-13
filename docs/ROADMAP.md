@@ -1,7 +1,7 @@
 # Halden Studio — Development Roadmap
 
 > Tracks development phases and blocks for **Halden Studio**.  
-> Blocks 1–6 and Blocks 6.1–6.3 are complete; Cloudflare Pages deployment setup, multi-client CI verification, and Phase 2 remain pending.
+> Phase 1 Blocks 1–7 are complete; multi-client CI verification (Block 8), live Cloudflare deployment/email provider wiring, and Phase 2 remain pending.
 
 ---
 
@@ -40,12 +40,12 @@
 - Implemented the US Landscaping vertical inside `packages/industries` extending Core & Config Schemas.
 - Built landscaping schemas, client-agnostic content/SEO helpers, 8 reusable landscaping section components, and `4/4` unit/SSR tests.
 
-### Blocks 6.1–6.3 — Production Website Shell (`apps/site-engine`) *(Completed — Awaiting Approval)*
+### Blocks 6.1–6.3 — Production Website Shell (`apps/site-engine`) *(Completed)*
 - Integrated validated client configuration loading via `HALDEN_CLIENT_ID` (`clients/oakridge-outdoor`), accessible Website Shell + dynamic `SectionRenderer`, SEO (`Metadata`, `sitemap.xml`, `robots.txt`, `LandscapingBusiness` JSON-LD), Next.js `output: 'export'` (`PD-01`), and Cloudflare Pages Functions + Turnstile lead capture (`PD-04`).
 
-### Block 7 — Reference Client Deployment & Email Provider Wiring *(In Progress / Deployment Pending)*
-- Reference client configuration (`clients/oakridge-outdoor`) and static export (`apps/site-engine/out`) are implemented.
-- Remaining: choose transactional email provider (`PD-04` `[OPEN]`), resolve domain provisioning (`PD-05`), and wire Cloudflare Pages deployment pipeline.
+### Block 7 — Reference Client & Cloudflare Deployment Readiness *(Completed — Awaiting Approval)*
+- Finalized reference client `clients/oakridge-outdoor/client.config.json` and `clients/oakridge-outdoor/README.md`, hardened `leadRouting` isolation from client HTML/JS, added Turnstile form slot wiring, configured `apps/site-engine/wrangler.toml`, `apps/site-engine/public/_headers`, and root `/functions/api/leads.ts`, verified static export (`apps/site-engine/out/`), and updated `.env.example`, `README.md`, and `docs/*`.
+- Deferred external steps: live Cloudflare Pages deploy, domain provisioning (`PD-05`), and transactional email provider integration (`PD-04` `[OPEN]`).
 
 ### Block 8 — Multi-Client Isolation & CI Verification *(Not Started)*
 - Add a second distinct test client configuration to verify strict build/branding/SEO isolation.

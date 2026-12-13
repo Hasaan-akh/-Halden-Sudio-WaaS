@@ -109,10 +109,12 @@ export const LANDSCAPING_SECTION_REGISTRY: Record<
       return null;
     }
 
+    const { leadRouting: _leadRouting, ...publicContact } = config.contact;
+
     return (
       <LeadEstimateSectionClient
         siteId={config.website.siteId}
-        contact={config.contact}
+        contact={publicContact}
         conversion={config.industryConfig.conversion}
       />
     );
