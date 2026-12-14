@@ -109,6 +109,16 @@ export function mergeThemeConfig(input?: ThemeInput): BrandingThemeConfig {
   };
 }
 
+const DEFAULT_HEADING_FONT =
+  DEFAULT_THEME_CONFIG.typography?.headingFont ??
+  'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+const DEFAULT_BODY_FONT =
+  DEFAULT_THEME_CONFIG.typography?.bodyFont ??
+  'ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+const DEFAULT_FONT_SCALE = '1';
+const DEFAULT_CONTROL_RADIUS = 'var(--hs-radius-md)';
+const DEFAULT_SURFACE_RADIUS = 'var(--hs-radius-lg)';
+
 /**
  * Converts a BrandingThemeConfig into CSS custom properties so client themes
  * override global design tokens without changing component code.
@@ -130,13 +140,11 @@ export function resolveThemeVariables(input?: ThemeInput): ThemeCssVariables {
     '--hs-color-text': theme.colors.text,
     '--hs-color-muted-text': theme.colors.mutedText,
     '--hs-color-border': mixHex(theme.colors.background, theme.colors.text, 0.16),
-    '--hs-font-heading':
-      theme.typography?.headingFont ?? DEFAULT_THEME_CONFIG.typography!.headingFont!,
-    '--hs-font-body':
-      theme.typography?.bodyFont ?? DEFAULT_THEME_CONFIG.typography!.bodyFont!,
-    '--hs-font-scale': SCALE_MAP[scaleKey],
-    '--hs-radius-control': RADIUS_MAP[radiusKey],
-    '--hs-radius-surface': SURFACE_RADIUS_MAP[radiusKey],
+    '--hs-font-heading': theme.typography?.headingFont ?? DEFAULT_HEADING_FONT,
+    '--hs-font-body': theme.typography?.bodyFont ?? DEFAULT_BODY_FONT,
+    '--hs-font-scale': SCALE_MAP[scaleKey] ?? DEFAULT_FONT_SCALE,
+    '--hs-radius-control': RADIUS_MAP[radiusKey] ?? DEFAULT_CONTROL_RADIUS,
+    '--hs-radius-surface': SURFACE_RADIUS_MAP[radiusKey] ?? DEFAULT_SURFACE_RADIUS,
   };
 }
 

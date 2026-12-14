@@ -19,8 +19,8 @@
     "start": "node scripts/pnpm-exec.mjs --filter @halden-studio/site-engine start",
     "lint": "node scripts/verify-workspace.mjs",
     "validate:workspaces": "node scripts/pnpm-exec.mjs -r list --depth -1",
-    "typecheck": "node scripts/pnpm-exec.mjs -r --if-present typecheck",
-    "test": "node scripts/pnpm-exec.mjs -r --if-present test"
+    "typecheck": "node scripts/pnpm-exec.mjs --filter @halden-studio/shared-types --filter @halden-studio/config-schema --filter @halden-studio/core --filter @halden-studio/industries build && node scripts/pnpm-exec.mjs -r --if-present typecheck",
+    "test": "node scripts/pnpm-exec.mjs --filter @halden-studio/shared-types --filter @halden-studio/config-schema --filter @halden-studio/core --filter @halden-studio/industries build && node scripts/pnpm-exec.mjs -r --if-present test"
   },
   "devDependencies": {
     "@types/node": "~22.10.0",
