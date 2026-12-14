@@ -10,7 +10,7 @@ All contact and business records in `client.config.json` are **demonstration pla
 - **Domains:** `oakridgeoutdoor.example`, `www.oakridgeoutdoor.example` (IANA `.example` reserved domain)
 - **Emails:** `hello@oakridgeoutdoor.example`, `estimates@oakridgeoutdoor.example`, `dispatch@oakridgeoutdoor.example`
 - **Street Address & License:** `842 Glenwood Ave, Raleigh, NC 27605` / `NC-LSC-2094`
-- **Testimonials & Assets:** Sample local reviews and local SVG illustrations under `apps/site-engine/public/images/oakridge/`
+- **Testimonials & Assets:** Sample local reviews and local SVG illustrations under `clients/oakridge-outdoor/public/images/oakridge/`
 
 Replace these values before assigning a real client domain or live lead inbox.
 
@@ -22,11 +22,16 @@ From the monorepo root:
 HALDEN_CLIENT_ID=oakridge-outdoor npm run build
 ```
 
-Static output is emitted to `apps/site-engine/out/`.
+Static output is emitted to `dist/clients/oakridge-outdoor/` (and `apps/site-engine/out/`).
 
-## Cloudflare Pages Deployment Variables
+## Cloudflare Pages Deployment Settings & Variables
 
-- **Build-time:**
+- **Cloudflare Pages Git Integration:**
+  - **Root directory:** `/`
+  - **Production branch:** `main`
+  - **Build command:** `COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm install --frozen-lockfile && npm run build`
+  - **Build output directory:** `dist/clients/oakridge-outdoor`
+- **Build-time Environment Variables:**
   - `HALDEN_CLIENT_ID=oakridge-outdoor`
   - `NEXT_PUBLIC_TURNSTILE_SITE_KEY` *(optional public Turnstile site key)*
 - **Cloudflare Pages Functions runtime (`functions/api/leads.ts`):**

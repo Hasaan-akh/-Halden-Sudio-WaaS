@@ -64,6 +64,9 @@ jobs:
           HALDEN_CLIENT_ID: oakridge-outdoor
         run: npm run build
 
+      - name: Verify Cloudflare Pages Functions bundle and /api/leads execution
+        run: npm run functions:verify
+
       - name: Build fixture client independently and verify isolation
         env:
           HALDEN_CLIENTS_DIR: tests/fixtures/clients

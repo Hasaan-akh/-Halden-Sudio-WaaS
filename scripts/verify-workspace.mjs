@@ -23,6 +23,7 @@ for (const file of packageFiles) {
 
 const tsconfigFiles = [
   'tsconfig.base.json',
+  'functions/tsconfig.json',
   'apps/site-engine/tsconfig.json',
   'packages/core/tsconfig.json',
   'packages/industries/tsconfig.json',

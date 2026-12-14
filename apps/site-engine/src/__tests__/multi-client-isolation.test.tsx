@@ -293,6 +293,18 @@ describe('Multi-client management, isolation, and security', () => {
     );
     assert.notEqual(cliBuildRes.status, 0);
     assert.match(cliBuildRes.stderr, /Missing HALDEN_CLIENT_ID/);
+
+    const cfPagesRootBuildRes = spawnSync(
+      process.execPath,
+      [path.join(repoRoot, 'scripts', 'build-root.mjs')],
+      {
+        cwd: repoRoot,
+        env: { ...cleanEnv, CF_PAGES: '1' },
+        encoding: 'utf8',
+      }
+    );
+    assert.notEqual(cfPagesRootBuildRes.status, 0);
+    assert.match(cfPagesRootBuildRes.stderr, /CF_PAGES=1.*HALDEN_CLIENT_ID/);
   });
 
   it('verifies shared source modules contain no hardcoded client data or runtime client fs calls in components', () => {

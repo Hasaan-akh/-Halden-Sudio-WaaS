@@ -53,6 +53,7 @@ jobs:
         run: |
           npm run client:validate
           npm run build
+          npm run functions:verify
 
       - name: Deploy isolated client output to Cloudflare Pages
         env:

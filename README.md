@@ -154,21 +154,25 @@ Runs automatically on every **pull request to `main`** and **push to `main`**:
 
 ### Deploying Individual Clients to Cloudflare Pages
 - **Option A — Cloudflare Pages Git Integration (Per-Client Project):**
-  - **Root directory:** `/`
+  - **Root directory:** `/` *(leave blank / repository root so `packages/`, `clients/`, and `/functions/` are all available)*
+  - **Production branch:** `main`
   - **Build command:** `COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm install --frozen-lockfile && npm run build`
-  - **Build output directory:** `apps/site-engine/out`
-  - **Build env vars:** `HALDEN_CLIENT_ID=<client-id>`, optional `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
-  - **Functions directory:** `/` (`/functions/api/leads.ts`)
+  - **Build output directory:** `dist/clients/<client-id>` *(for Oakridge Outdoor: `dist/clients/oakridge-outdoor`)*
+  - **Build environment variables:** `HALDEN_CLIENT_ID=<client-id>` *(required — `CF_PAGES=1` fails fast if omitted; e.g. `oakridge-outdoor`)*, optional `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
+  - **Functions directory:** `/functions` *(auto-detected from repository root: `/functions/api/leads.ts`)*
+  - **Node.js version:** `22` *(auto-pinned via root `.node-version` and `.nvmrc`)*
 - **Option B — Wrangler CLI (Deploy Isolated Artifact):**
   - **bash/zsh:**
     ```bash
     HALDEN_CLIENT_ID=oakridge-outdoor npm run build
+    npm run functions:verify
     npx wrangler pages deploy dist/clients/oakridge-outdoor --project-name oakridge-outdoor
     ```
   - **Windows PowerShell:**
     ```powershell
     $env:HALDEN_CLIENT_ID = "oakridge-outdoor"
     npm run build
+    npm run functions:verify
     npx wrangler pages deploy dist/clients/oakridge-outdoor --project-name oakridge-outdoor
     ```
 - **Option C — Manual GitHub Actions (`deploy-client.yml`):**

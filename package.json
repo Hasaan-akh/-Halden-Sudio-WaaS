@@ -19,7 +19,8 @@
     "start": "node scripts/pnpm-exec.mjs --filter @halden-studio/site-engine start",
     "lint": "node scripts/verify-workspace.mjs",
     "validate:workspaces": "node scripts/pnpm-exec.mjs -r list --depth -1",
-    "typecheck": "node scripts/pnpm-exec.mjs --filter @halden-studio/shared-types --filter @halden-studio/config-schema --filter @halden-studio/core --filter @halden-studio/industries build && node scripts/pnpm-exec.mjs -r --if-present typecheck",
+    "functions:verify": "node scripts/verify-pages-functions.mjs",
+    "typecheck": "node scripts/pnpm-exec.mjs --filter @halden-studio/shared-types --filter @halden-studio/config-schema --filter @halden-studio/core --filter @halden-studio/industries build && node scripts/pnpm-exec.mjs -r --if-present typecheck && node scripts/pnpm-exec.mjs exec tsc -p functions/tsconfig.json --noEmit",
     "test": "node scripts/pnpm-exec.mjs --filter @halden-studio/shared-types --filter @halden-studio/config-schema --filter @halden-studio/core --filter @halden-studio/industries build && node scripts/pnpm-exec.mjs -r --if-present test"
   },
   "devDependencies": {

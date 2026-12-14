@@ -214,8 +214,14 @@ describe('@halden-studio/site-engine', () => {
   });
 
   it('validates lead submissions, enforces abuse guards, and handles Turnstile, webhook, and email adapter mocks', async () => {
+    const rootFunctionDir = path.resolve(process.cwd(), '../../functions/api');
+    assert.equal(
+      fs.existsSync(path.join(rootFunctionDir, 'leads.js')),
+      false,
+      'Duplicate functions/api/leads.js must not exist alongside functions/api/leads.ts'
+    );
     const rootFunctionSource = fs.readFileSync(
-      path.resolve(process.cwd(), '../../functions/api/leads.ts'),
+      path.join(rootFunctionDir, 'leads.ts'),
       'utf8'
     );
     assert.match(

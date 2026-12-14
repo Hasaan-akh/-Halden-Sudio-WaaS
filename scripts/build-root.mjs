@@ -37,6 +37,11 @@ function main() {
   const clientId = process.env.HALDEN_CLIENT_ID;
   if (typeof clientId === 'string' && clientId.trim().length > 0) {
     runNode('scripts/clients.mjs', ['build', '--skip-packages']);
+  } else if (process.env.CF_PAGES === '1') {
+    console.error(
+      '[build] Error: Running inside Cloudflare Pages (CF_PAGES=1) without HALDEN_CLIENT_ID. Set HALDEN_CLIENT_ID=<client-id> (e.g. oakridge-outdoor) in Cloudflare Pages environment variables or use "npm run build:client -- <client-id>" as the Build command.'
+    );
+    process.exit(1);
   } else {
     console.log(
       '[build] Shared packages built and all clients validated. Set HALDEN_CLIENT_ID=<id> (or run "npm run build:client -- <id>" / "npm run build:clients") to export a client site.'
