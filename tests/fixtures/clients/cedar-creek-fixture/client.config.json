@@ -1,0 +1,243 @@
+{
+  "schemaVersion": "1.0",
+  "business": {
+    "id": "cedar-creek-fixture",
+    "legalName": "Cedar Creek Lawn & Stone Fixture LLC",
+    "displayName": "Cedar Creek Lawn & Stone",
+    "industry": "us-landscaping",
+    "tagline": "Precision Turf Care & Stone Terraces in Charlotte, NC",
+    "description": "Test fixture landscaping profile serving South Charlotte residential properties with turf maintenance, stonework, and drainage solutions.",
+    "establishedYear": 2019,
+    "licenseNumber": "NC-FIXTURE-8801",
+    "logo": {
+      "src": "/images/cedar-creek-fixture/logo.svg",
+      "alt": "Cedar Creek Lawn & Stone fixture logo",
+      "width": 160,
+      "height": 40
+    }
+  },
+  "branding": {
+    "colors": {
+      "primary": "#0f3d3e",
+      "secondary": "#1e6f5c",
+      "accent": "#b45309",
+      "background": "#fcfdfb",
+      "surface": "#eef5f2",
+      "text": "#102a2b",
+      "mutedText": "#4b6465"
+    },
+    "typography": {
+      "headingFont": "Georgia, \"Times New Roman\", serif",
+      "bodyFont": "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif",
+      "scale": "relaxed"
+    },
+    "borderRadius": "lg",
+    "colorMode": "light"
+  },
+  "contact": {
+    "phone": "(704) 555-0147",
+    "email": "hello@cedarcreekfixture.example",
+    "address": {
+      "street": "1205 Providence Rd",
+      "city": "Charlotte",
+      "state": "NC",
+      "postalCode": "28207",
+      "country": "US"
+    },
+    "hours": [
+      { "day": "monday", "open": "08:00", "close": "17:00", "closed": false },
+      { "day": "tuesday", "open": "08:00", "close": "17:00", "closed": false },
+      { "day": "wednesday", "open": "08:00", "close": "17:00", "closed": false },
+      { "day": "thursday", "open": "08:00", "close": "17:00", "closed": false },
+      { "day": "friday", "open": "08:00", "close": "16:30", "closed": false },
+      { "day": "saturday", "closed": true },
+      { "day": "sunday", "closed": true }
+    ],
+    "socialLinks": [],
+    "leadRouting": {
+      "recipientEmail": "leads@cedarcreekfixture.example",
+      "ccEmails": ["office@cedarcreekfixture.example"],
+      "subjectPrefix": "[Cedar Creek Fixture]"
+    }
+  },
+  "services": [
+    {
+      "id": "estate-turf-care",
+      "title": "Estate Turf Care",
+      "shortDescription": "Scheduled weekly mowing, edging, and organic soil nutrition for South Charlotte lawns.",
+      "category": "Lawn Care",
+      "featured": true,
+      "priceSummary": "From $70/visit",
+      "highlights": [
+        "Dedicated residential route day",
+        "Sharp rotary finish mowing"
+      ],
+      "cta": { "label": "Request Turf Quote", "href": "#estimate" }
+    },
+    {
+      "id": "bluestone-walkways",
+      "title": "Bluestone Walkways & Walls",
+      "shortDescription": "Hand-set bluestone entry paths, border curbing, and natural granite garden walls.",
+      "category": "Hardscaping",
+      "featured": true,
+      "priceSummary": "Custom masonry estimate",
+      "highlights": [
+        "Compacted aggregate base",
+        "Integrated low-voltage lighting"
+      ],
+      "cta": { "label": "Plan Stonework", "href": "#estimate" }
+    }
+  ],
+  "serviceAreas": [
+    {
+      "id": "south-charlotte",
+      "name": "South Charlotte & Myers Park",
+      "stateOrRegion": "NC",
+      "postalCodes": ["28207", "28209", "28211"],
+      "isPrimary": true,
+      "description": "Full turf maintenance and masonry construction across South Charlotte."
+    }
+  ],
+  "testimonials": [
+    {
+      "id": "review-claire-b",
+      "authorName": "Claire B.",
+      "authorLocation": "Myers Park, Charlotte",
+      "quote": "Cedar Creek rebuilt our front bluestone walkway on schedule and keeps our lawn crisp every week.",
+      "rating": 5,
+      "source": "Google",
+      "serviceTitle": "Bluestone Walkways & Walls",
+      "featured": true
+    }
+  ],
+  "gallery": [],
+  "seo": {
+    "defaultTitle": "Cedar Creek Lawn & Stone | Charlotte Landscaping Fixture",
+    "titleTemplate": "%s | Cedar Creek Lawn & Stone",
+    "defaultDescription": "Test fixture website for Cedar Creek Lawn & Stone serving Charlotte, NC with residential turf care and bluestone walkways.",
+    "canonicalBaseUrl": "https://cedarcreekfixture.example",
+    "keywords": [
+      "charlotte lawn care fixture",
+      "bluestone walkways charlotte"
+    ],
+    "openGraphImage": {
+      "src": "/images/cedar-creek-fixture/og-cover.svg",
+      "alt": "Cedar Creek Lawn & Stone Charlotte Fixture",
+      "width": 1200,
+      "height": 630
+    },
+    "robots": {
+      "index": false,
+      "follow": false
+    },
+    "schemaOrgType": "LandscapingBusiness"
+  },
+  "website": {
+    "siteId": "cedar-creek-fixture",
+    "primaryDomain": "cedarcreekfixture.example",
+    "additionalDomains": [],
+    "locale": "en-US",
+    "navigation": {
+      "items": [
+        { "label": "Services", "href": "#services" },
+        { "label": "Areas", "href": "#service-areas" },
+        { "label": "Reviews", "href": "#testimonials" }
+      ],
+      "primaryCta": { "label": "Book Walkthrough", "href": "#estimate" }
+    },
+    "sections": {
+      "hero": {
+        "headline": "Tailored Turf & Bluestone Outdoor Spaces in Charlotte",
+        "subheadline": "Cedar Creek Lawn & Stone builds enduring walkways and maintains manicured residential lawns across South Charlotte.",
+        "primaryCta": { "label": "Book Walkthrough", "href": "#estimate" },
+        "secondaryCta": { "label": "View Services", "href": "#services" },
+        "backgroundImage": {
+          "src": "/images/cedar-creek-fixture/hero.svg",
+          "alt": "South Charlotte residence with bluestone terrace and green lawn",
+          "width": 960,
+          "height": 640
+        }
+      },
+      "enabledSections": [
+        "hero",
+        "services",
+        "serviceAreas",
+        "testimonials",
+        "estimate"
+      ]
+    },
+    "footer": {
+      "copyrightName": "Cedar Creek Lawn & Stone Fixture LLC",
+      "legalLinks": [{ "label": "Estimate", "href": "#estimate" }],
+      "showServiceAreas": true
+    },
+    "features": {
+      "enableLeadForm": true,
+      "enableTestimonials": true,
+      "enableGallery": false
+    }
+  },
+  "industryConfig": {
+    "services": {
+      "sectionTitle": "Charlotte Turf & Stone Services",
+      "sectionSubtitle": "Test fixture catalog focused on recurring turf routes and bluestone masonry.",
+      "serviceCategories": ["lawn-care", "hardscaping"],
+      "propertyTypes": ["residential"],
+      "offersRecurringMaintenance": true,
+      "offersDesignBuild": true,
+      "seasonalHighlights": []
+    },
+    "serviceAreas": {
+      "sectionTitle": "Charlotte Coverage Zone",
+      "sectionSubtitle": "Dispatching weekly routes across Myers Park and South Charlotte.",
+      "primaryMetroLabel": "Charlotte Metro",
+      "coverageRadiusMiles": 15,
+      "countyCoverage": ["Mecklenburg County"],
+      "climateZoneOrHardinessNote": "USDA Zone 8a — warm-season Bermuda and Zoysia lawn programs.",
+      "travelFeePolicy": "Included inside Charlotte Metro."
+    },
+    "trustSignals": {
+      "sectionTitle": "Licensed Charlotte Crews",
+      "licensedAndInsured": true,
+      "licenseLabel": "NC Fixture License",
+      "bonded": false,
+      "workersCompCovered": true,
+      "certifications": ["Turf Care Certified"],
+      "guarantees": ["Written Project Scope"],
+      "badges": []
+    },
+    "gallery": {
+      "sectionTitle": "Fixture Projects",
+      "sectionSubtitle": "Optional gallery disabled for this test fixture.",
+      "enableBeforeAfterComparison": false,
+      "featuredProjectTypes": ["lawn-renovation"],
+      "projectSpotlights": []
+    },
+    "testimonials": {
+      "sectionTitle": "Charlotte Homeowner Feedback",
+      "sectionSubtitle": "Fixture customer feedback.",
+      "aggregateRating": {
+        "averageRating": 5,
+        "reviewCount": 18,
+        "sourceLabel": "Google Reviews"
+      }
+    },
+    "conversion": {
+      "estimateCtaLabel": "Book Walkthrough",
+      "estimateSectionHeading": "Request a Charlotte Walkthrough",
+      "estimateSectionSubheading": "Share your Charlotte lot details for a scheduled property review.",
+      "responseTimePromise": "Response within 1 business day",
+      "freeEstimateNote": "Fixture on-site walkthrough",
+      "financingAvailable": false,
+      "preferredContactMethods": ["phone", "email"],
+      "estimateFormConfig": {
+        "projectTypeOptions": ["Estate Turf Care", "Bluestone Walkways & Walls"],
+        "propertySizeOptions": ["Standard Lot", "Estate Lot"],
+        "timelineOptions": ["Next 30 days"],
+        "budgetRangeOptions": ["$1,500 – $5,000", "$5,000+"],
+        "requireAddress": true,
+        "showPreferredContactMethod": true
+      }
+    }
+  }
+}

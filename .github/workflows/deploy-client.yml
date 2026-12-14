@@ -1,0 +1,65 @@
+name: Manual Client Deploy to Cloudflare Pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      client_id:
+        description: 'Client directory slug under clients/ (e.g. oakridge-outdoor)'
+        required: true
+        type: string
+      cloudflare_project_name:
+        description: 'Target Cloudflare Pages project name (defaults to client_id if blank)'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-client:
+    name: Build & Deploy Single Client
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify required Cloudflare deployment secrets
+        env:
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CF_API_TOKEN" ] || [ -z "$CF_ACCOUNT_ID" ]; then
+            echo "Missing CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID repository secret."
+            exit 1
+          fi
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies from lockfile
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate and build selected client
+        env:
+          HALDEN_CLIENT_ID: ${{ inputs.client_id }}
+        run: |
+          npm run client:validate
+          npm run build
+
+      - name: Deploy isolated client output to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLIENT_ID: ${{ inputs.client_id }}
+          PROJECT_NAME_INPUT: ${{ inputs.cloudflare_project_name }}
+        run: |
+          TARGET_PROJECT="${PROJECT_NAME_INPUT:-$CLIENT_ID}"
+          npx --yes wrangler@3 pages deploy "dist/clients/${CLIENT_ID}" --project-name "${TARGET_PROJECT}"

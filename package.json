@@ -9,13 +9,18 @@
     "pnpm": ">=9.0.0"
   },
   "scripts": {
-    "dev": "COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm --filter @halden-studio/shared-types --filter @halden-studio/config-schema --filter @halden-studio/core --filter @halden-studio/industries build && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm --filter @halden-studio/site-engine dev",
-    "build": "node scripts/verify-workspace.mjs && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm -r --if-present build",
-    "start": "COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm --filter @halden-studio/site-engine start",
+    "dev": "node scripts/pnpm-exec.mjs --filter @halden-studio/shared-types --filter @halden-studio/config-schema --filter @halden-studio/core --filter @halden-studio/industries build && node scripts/pnpm-exec.mjs --filter @halden-studio/site-engine dev",
+    "build": "node scripts/build-root.mjs",
+    "build:client": "node scripts/clients.mjs build",
+    "build:clients": "node scripts/clients.mjs build-all",
+    "clients:list": "node scripts/clients.mjs list",
+    "clients:validate": "node scripts/clients.mjs validate",
+    "client:validate": "node scripts/clients.mjs validate-one",
+    "start": "node scripts/pnpm-exec.mjs --filter @halden-studio/site-engine start",
     "lint": "node scripts/verify-workspace.mjs",
-    "validate:workspaces": "COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm -r list --depth -1",
-    "typecheck": "COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm -r --if-present typecheck",
-    "test": "COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm -r --if-present test"
+    "validate:workspaces": "node scripts/pnpm-exec.mjs -r list --depth -1",
+    "typecheck": "node scripts/pnpm-exec.mjs -r --if-present typecheck",
+    "test": "node scripts/pnpm-exec.mjs -r --if-present test"
   },
   "devDependencies": {
     "@types/node": "~22.10.0",

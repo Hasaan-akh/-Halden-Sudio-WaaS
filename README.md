@@ -2,19 +2,17 @@
 
 **Halden Studio** is a Website-as-a-Service (WaaS) platform built to deliver, manage, and scale high-converting websites for local service businesses—starting with **US landscaping businesses** and expanding into adjacent local service verticals.
 
-> **Project Status:** Phase 1 — **Block 7 (Reference Client & Cloudflare Pages Readiness)** complete — awaiting review before Block 8.  
+> **Project Status:** **Phase 1 Complete (Blocks 1–8)** — Multi-client isolation, automated validation, and GitHub Actions CI/CD are implemented.  
 > Phase 2 (`apps/portal`, database, CMS, authentication, and additional verticals) has not started.
 
 ---
 
 ## Business & Product Vision
 
-Local service businesses need fast, trustworthy, search-optimized websites without the cost and fragility of bespoke one-off builds. Halden Studio treats client websites as a configuration-driven product:
-
 - **Reusable Core Framework (`packages/core`):** Shared design tokens, `ThemeProvider`, layout/UI primitives, and Tailwind CSS v4 bridge maintained in one place.
-- **Industry-Specific Modules (`packages/industries`):** Domain-tailored page sections, service catalogs, seasonal messaging, and conversion patterns—beginning with `us-landscaping`.
-- **Independent Client Configurations (`clients/`):** Declarative, Zod-validated per-client configurations (branding, service areas, services, testimonials, gallery, SEO, lead routing) decoupled from shared code.
-- **Independent Cloudflare Pages Deployments (`apps/site-engine` + `functions/`):** Static exports (`output: 'export'`) built per client via `HALDEN_CLIENT_ID`, paired with Cloudflare Pages Functions and Turnstile for lead capture.
+- **Industry-Specific Modules (`packages/industries`):** Domain-tailored page sections, service catalogs, seasonal messaging, and conversion patterns (`us-landscaping`).
+- **Isolated Client Configurations & Assets (`clients/<client-id>/`):** Declarative, Zod-validated per-client `client.config.json`, documentation, and per-client static assets under `clients/<client-id>/public/`.
+- **One-Client-Per-Build Architecture (`apps/site-engine` + `functions/`):** Static exports (`output: 'export'`) built per client via explicit `HALDEN_CLIENT_ID`, outputting isolated artifacts to `dist/clients/<client-id>/` (and `apps/site-engine/out/`), paired with Cloudflare Pages Functions (`/api/leads`) and Turnstile.
 
 ---
 
@@ -24,10 +22,10 @@ Local service businesses need fast, trustworthy, search-optimized websites witho
 - **Language:** TypeScript (`~5.7.3`)
 - **UI & Framework:** React 19, Next.js 15 App Router (`output: 'export'`), Tailwind CSS v4
 - **Monorepo:** `pnpm` workspaces (`pnpm@9.15.4`)
-- **Schema Validation:** Zod (`packages/config-schema`)
-- **Hosting & Edge Functions:** Cloudflare Pages + Cloudflare Pages Functions + Cloudflare Turnstile
+- **Schema Validation:** Zod (`packages/config-schema` + `packages/industries`)
+- **CI/CD & Hosting:** GitHub Actions + Cloudflare Pages + Cloudflare Pages Functions + Cloudflare Turnstile
 
-See [`docs/DECISIONS.md`](./docs/DECISIONS.md) for all confirmed (`CD-*`, `PD-01`, `PD-04`) and pending (`PD-03`, `PD-05`, `PD-06`) architectural decisions.
+See [`docs/DECISIONS.md`](./docs/DECISIONS.md) for confirmed (`CD-*`, `PD-01`, `PD-04`) and pending (`PD-03`, `PD-05`, `PD-06`) architectural decisions.
 
 ---
 
@@ -35,12 +33,16 @@ See [`docs/DECISIONS.md`](./docs/DECISIONS.md) for all confirmed (`CD-*`, `PD-01
 
 ```text
 halden-studio/
+├── .github/workflows/
+│   ├── ci.yml                      # Automated PR & main branch validation, tests, and isolated builds
+│   └── deploy-client.yml           # Manual workflow_dispatch deploy for one client via GitHub Secrets
 ├── apps/
 │   ├── site-engine/                # Shared configuration-driven Next.js static site engine
 │   │   ├── functions/api/leads.ts  # Canonical Cloudflare Pages Function (POST /api/leads)
-│   │   ├── public/                 # Static client assets & Cloudflare _headers
-│   │   ├── src/                    # App Router pages, shell, SEO/config loaders, tests
-│   │   └── wrangler.toml           # Wrangler Pages configuration (pages_build_output_dir = "out")
+│   │   ├── public/_headers         # Shared Cloudflare Pages caching & security headers
+│   │   ├── scripts/                # Cross-platform client asset staging, build, and dev launchers
+│   │   ├── src/                    # App Router pages, shell, SEO/config loaders, isolation & lead tests
+│   │   └── wrangler.toml           # Wrangler Pages configuration
 │   └── portal/                     # [Planned - Phase 2] Database-backed client portal
 ├── packages/
 │   ├── shared-types/               # Layer 1/3 shared TypeScript contracts
@@ -48,77 +50,143 @@ halden-studio/
 │   ├── core/                       # Layer 1 design tokens, ThemeProvider, UI primitives
 │   └── industries/                 # Layer 2 vertical modules (us-landscaping)
 ├── clients/
-│   └── oakridge-outdoor/           # Reference US landscaping client config (placeholder data)
-├── functions/
-│   └── api/leads.ts                # Root Pages Functions entry re-exporting site-engine handler
-├── scripts/
-│   └── verify-workspace.mjs        # Workspace manifest & TypeScript config validator
-├── docs/                           # Architecture, roadmap, decisions, status, and dev log
-├── .env.example                    # Build-time & Cloudflare Pages runtime env variable template
-├── GEMINI.md / AGENTS.md           # Repository governance rules
-└── package.json                    # Root pnpm workspace scripts
+│   └── oakridge-outdoor/           # Reference US landscaping client (config, README, public/ assets)
+├── tests/fixtures/clients/
+│   └── cedar-creek-fixture/        # Non-production test fixture for multi-client isolation tests
+├── dist/clients/<client-id>/       # Gitignored isolated static build output per client
+├── functions/api/leads.ts          # Root Pages Functions entry re-exporting site-engine handler
+├── scripts/                        # Cross-platform workspace, validation, and multi-client CLI scripts
+└── docs/                           # Architecture, roadmap, decisions, status, and development log
 ```
 
 ---
 
-## Local Development & Verification
+## Adding a New Client
 
-1. **Install dependencies:**
-   ```bash
-   COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm install
+1. **Create a client directory** using a lowercase slug:
+   ```text
+   clients/<client-id>/
+   ├── client.config.json
+   ├── README.md
+   └── public/
+       └── images/<client-id>/     # Client-exclusive logos, hero, service, gallery, and OG images
    ```
-2. **Build a specific client static export:**
+2. **Required `client.config.json` structure:**
+   - `schemaVersion`: `"1.0"`
+   - `business`: `id` (must match directory slug), `legalName`, `displayName`, `industry` (`"us-landscaping"`), `description`, optional `tagline`, `establishedYear`, `licenseNumber`, `logo`
+   - `branding`: `colors` (`primary`, `secondary`, `accent`, `background`, `surface`, `text`, `mutedText`), `typography` (`scale`: `"compact" | "standard" | "relaxed"`), `borderRadius`, `colorMode`
+   - `contact`: `phone`, `email`, optional `address`, `hours`, `socialLinks`, and backend-only `leadRouting` (`recipientEmail`, optional `ccEmails`, `subjectPrefix`, `webhookUrl` — stripped before client bundles)
+   - `services` (`>= 1`), `serviceAreas` (`>= 1`), `testimonials`, `gallery`
+   - `seo`: `defaultTitle`, `defaultDescription`, `canonicalBaseUrl`, `robots`, `schemaOrgType`, optional `openGraphImage`
+   - `website`: `siteId` (must match directory slug), `primaryDomain` (unique across all clients), `locale`, `navigation`, `sections` (`enabledSections` order), `footer`, `features`
+   - `industryConfig`: `us-landscaping` sections (`services`, `serviceAreas`, `trustSignals`, `gallery`, `testimonials`, `conversion`)
+3. **Validate the new client:**
    ```bash
-   HALDEN_CLIENT_ID=oakridge-outdoor npm run build
-   ```
-   The static website is generated in `apps/site-engine/out/`.
-3. **Run local quality checks:**
-   ```bash
-   npm test
-   npm run typecheck
-   npm run validate:workspaces
-   npm run lint
-   ```
-4. **Run local preview server:**
-   ```bash
-   HALDEN_CLIENT_ID=oakridge-outdoor npm run dev
+   npm run clients:validate
    ```
 
 ---
 
-## Deploying a Client to Cloudflare Pages
+## Multi-Client Validation, Builds & Output Isolation
 
-### Option A: Cloudflare Pages Git Integration (Recommended)
-Because `apps/site-engine` depends on `packages/*` and `clients/`, configure the Cloudflare Pages project from the monorepo root:
+All root scripts use cross-platform Node wrappers (`scripts/*.mjs`) and work on Linux, macOS, GitHub Actions, and Windows PowerShell.
 
-- **Root directory:** `/` *(repository root)*
-- **Build command:**
+### 1. Discover & Validate Clients
+- **List clients:** `npm run clients:list`
+- **Validate all production clients** (schema, industry match, directory/`business.id`/`website.siteId` consistency, duplicate IDs/domains, and referenced local image files):
   ```bash
-  COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm install --frozen-lockfile && npm run build
+  npm run clients:validate
   ```
-- **Build output directory:** `apps/site-engine/out`
-- **Functions directory:** automatically detected at `/functions` (`functions/api/leads.ts`)
+- **Validate a single client:**
+  ```bash
+  npm run client:validate -- oakridge-outdoor
+  ```
 
-### Option B: Wrangler CLI Deployment
-From the repository root:
+### 2. Build an Individual Client
+Production builds **strictly require** explicit client selection and fail safely if `HALDEN_CLIENT_ID` is omitted or invalid.
 
+- **Linux / macOS (bash/zsh):**
+  ```bash
+  HALDEN_CLIENT_ID=oakridge-outdoor npm run build
+  # or:
+  npm run build:client -- oakridge-outdoor
+  ```
+- **Windows PowerShell:**
+  ```powershell
+  $env:HALDEN_CLIENT_ID = "oakridge-outdoor"
+  npm run build
+  # or without setting env var persistently:
+  npm run build:client -- oakridge-outdoor
+  ```
+
+### 3. Build All Clients Sequentially
 ```bash
-HALDEN_CLIENT_ID=oakridge-outdoor npm run build
-cd apps/site-engine && npx wrangler pages deploy out --project-name oakridge-outdoor
+npm run build:clients
 ```
+Builds shared workspace packages once, validates all clients under `clients/`, and builds each client sequentially into `dist/clients/<client-id>/`.
 
-### Required Environment Variables & Secrets
-Configure per-client variables in Cloudflare Pages **Settings → Environment variables**:
+### 4. How Output Isolation Works
+1. Before every client build, `apps/site-engine/.next` and `apps/site-engine/out` are deleted, and any previously staged client assets under `apps/site-engine/public/` are removed (while preserving shared `_headers`).
+2. Only `clients/<client-id>/public/` is staged into `apps/site-engine/public/` for that build, then cleaned in a `finally` block.
+3. The static export is audited for zero leaked `leadRouting` emails, secret keys, or runtime `node:fs` calls, and written to its isolated directory `dist/clients/<client-id>/` (with `apps/site-engine/out/` holding only the active single build for Cloudflare Pages Git deploys).
 
-- **Build-time variables:**
-  - `HALDEN_CLIENT_ID` *(required, e.g., `oakridge-outdoor`)*
-  - `NEXT_PUBLIC_TURNSTILE_SITE_KEY` *(optional public Turnstile site key; safe for client bundle)*
-  - `NEXT_PUBLIC_LEAD_ENDPOINT` *(optional; defaults to `/api/leads`)*
-- **Cloudflare Pages Functions runtime variables (`functions/api/leads.ts`):**
-  - `HALDEN_LEAD_RECIPIENT_EMAIL` *(required for `POST /api/leads` to accept submissions)*
-  - `HALDEN_LEAD_CC_EMAILS` *(optional comma-separated list)*
-  - `HALDEN_LEAD_SUBJECT_PREFIX` *(optional, defaults to `[Website Lead]`)*
-  - `HALDEN_LEAD_WEBHOOK_URL` *(optional JSON webhook target)*
-  - `TURNSTILE_SECRET_KEY` *(server-side secret only; never expose with `NEXT_PUBLIC_`)*
+### 5. Local Quality Checks & Preview
+```bash
+npm run validate:workspaces
+npm run lint
+npm run typecheck
+npm test
+```
+Preview locally on port `3000`:
+- **bash/zsh:** `HALDEN_CLIENT_ID=oakridge-outdoor npm run dev`
+- **Windows PowerShell:** `$env:HALDEN_CLIENT_ID = "oakridge-outdoor"; npm run dev`
 
-> **Remaining Phase 1 Deployment Note:** Per `PD-04`, the specific transactional email provider (Resend, Postmark, SendGrid, etc.) remains undecided (`[OPEN]`), so `functions/api/leads.ts` currently supports Zod validation, Cloudflare Turnstile verification, and optional webhook forwarding (`HALDEN_LEAD_WEBHOOK_URL`) until an email provider is wired.
+---
+
+## CI/CD & Cloudflare Pages Deployment
+
+### GitHub Actions CI (`.github/workflows/ci.yml`)
+Runs automatically on every **pull request to `main`** and **push to `main`**:
+1. Installs exact dependencies via `pnpm install --frozen-lockfile`.
+2. Runs `npm run validate:workspaces`, `npm run lint`, `npm run typecheck`, and `npm test`.
+3. Lists and validates all production client configs (`clients/`) and the non-production fixture (`tests/fixtures/clients/`).
+4. Builds `oakridge-outdoor` and `cedar-creek-fixture` independently and verifies zero cross-client HTML, asset, SEO, or secret leakage between `dist/clients/oakridge-outdoor/` and `dist/clients/cedar-creek-fixture/`.
+
+### Deploying Individual Clients to Cloudflare Pages
+- **Option A — Cloudflare Pages Git Integration (Per-Client Project):**
+  - **Root directory:** `/`
+  - **Build command:** `COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm install --frozen-lockfile && npm run build`
+  - **Build output directory:** `apps/site-engine/out`
+  - **Build env vars:** `HALDEN_CLIENT_ID=<client-id>`, optional `NEXT_PUBLIC_TURNSTILE_SITE_KEY`
+  - **Functions directory:** `/` (`/functions/api/leads.ts`)
+- **Option B — Wrangler CLI (Deploy Isolated Artifact):**
+  - **bash/zsh:**
+    ```bash
+    HALDEN_CLIENT_ID=oakridge-outdoor npm run build
+    npx wrangler pages deploy dist/clients/oakridge-outdoor --project-name oakridge-outdoor
+    ```
+  - **Windows PowerShell:**
+    ```powershell
+    $env:HALDEN_CLIENT_ID = "oakridge-outdoor"
+    npm run build
+    npx wrangler pages deploy dist/clients/oakridge-outdoor --project-name oakridge-outdoor
+    ```
+- **Option C — Manual GitHub Actions (`deploy-client.yml`):**
+  - Configure repository secrets in **GitHub Settings → Secrets and variables → Actions**:
+    - `CLOUDFLARE_ACCOUNT_ID`
+    - `CLOUDFLARE_API_TOKEN` (Cloudflare Pages Write permission)
+  - Trigger **Actions → Manual Client Deploy to Cloudflare Pages (`workflow_dispatch`)** with `client_id` and `cloudflare_project_name`. Automatic pushes/PRs never deploy to production.
+
+### Per-Client Cloudflare Pages Runtime Environment Variables
+Configure in each client's Cloudflare Pages project (**Settings → Environment variables**):
+- `HALDEN_LEAD_RECIPIENT_EMAIL` *(required by `/api/leads`)*
+- `HALDEN_LEAD_CC_EMAILS`, `HALDEN_LEAD_SUBJECT_PREFIX`, `HALDEN_LEAD_WEBHOOK_URL` *(optional)*
+- `TURNSTILE_SECRET_KEY` *(server-side secret only; never prefix with `NEXT_PUBLIC_`)*
+
+---
+
+## Current Phase 1 Technical Limitations
+
+- **Static Export (`PD-01`):** Next.js server-side features (Route Handlers inside Next.js, SSR cookies, `next/image` optimization server) are disabled; dynamic API handling runs in Cloudflare Pages Functions (`functions/api/leads.ts`).
+- **Transactional Email Provider (`PD-04` `[OPEN]`):** `functions/api/leads.ts` performs Zod validation, honeypot/size/Turnstile checks, and optional webhook forwarding (`HALDEN_LEAD_WEBHOOK_URL`), using a provider-independent `LeadEmailAdapter` seam until a transactional email API vendor is selected.
+- **No Phase 2 Backend:** Client configs are Git-versioned JSON files; there is no database, CMS, authentication, or client portal in Phase 1.

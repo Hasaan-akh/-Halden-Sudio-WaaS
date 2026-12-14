@@ -191,4 +191,24 @@ Chronological log of completed development blocks. Update this file at the end o
   - Note: Live Cloudflare Pages deployment, live Turnstile verification, and live transactional email delivery (`PD-04` email provider `[OPEN]`) were not executed in this local container
 - **GitHub Commit:** `pending (managed via AI Studio GitHub sync)`
 
+### Block 8 — Multi-Client Isolation & CI/CD
+- **Date:** 2026-12-13
+- **Status:** Completed / Verified (Local Multi-Client Builds & Tests; GitHub Actions Workflows Created for Remote Execution)
+- **Summary:** Implemented multi-client configuration discovery and registry validation (`listClientIds`, `validateAllClientConfigs` enforcing unique `business.id`, `website.siteId`, `primaryDomain`, industry match, path confinement, and local asset checks), isolated per-client public assets (`clients/<id>/public/`), removed silent default client selection from production builds, added cross-platform Node CLI scripts for individual and sequential client builds (`dist/clients/<id>/`), created a non-production fixture (`cedar-creek-fixture`), configured GitHub Actions CI & manual deploy workflows, added security/isolation tests, and updated all project documentation.
+- **Files Changed:**
+  - `clients/oakridge-outdoor/public/images/oakridge/*.svg` — moved Oakridge assets out of shared `apps/site-engine/public/` into client-isolated folder
+  - `apps/site-engine/src/lib/client-config.ts` — added `listClientIds`, `validateAllClientConfigs`, `HALDEN_CLIENTS_DIR` validation, path confinement, and `website.siteId` verification
+  - `apps/site-engine/scripts/{client-assets,build-site,dev-site}.mjs` — per-client asset staging/cleanup, strict explicit `HALDEN_CLIENT_ID` production builds, isolated `dist/clients/<id>/` export + security scan, and cross-platform dev launcher
+  - `scripts/{clients,build-root,pnpm-exec}.mjs`, `package.json`, `apps/site-engine/package.json`, `.gitignore` — Windows-compatible multi-client CLI (`clients:list`, `clients:validate`, `client:validate`, `build:client`, `build:clients`)
+  - `tests/fixtures/clients/cedar-creek-fixture/*` — non-production landscaping fixture with distinct branding, layout sections, SEO, and SVG assets
+  - `.github/workflows/ci.yml`, `.github/workflows/deploy-client.yml` — automated PR/main CI pipeline and manual `workflow_dispatch` deploy workflow
+  - `apps/site-engine/src/__tests__/multi-client-isolation.test.tsx` — `6` new tests covering registry uniqueness, duplicate IDs/domains, cross-client HTML/SEO/theme/asset isolation, missing `HALDEN_CLIENT_ID` failure, missing assets, and zero hardcoded client strings in shared source
+  - `README.md`, `docs/{ARCHITECTURE,CURRENT_STATUS,ROADMAP,DECISIONS,DEVELOPMENT_LOG}.md`, `.env.example` — updated documentation with Windows PowerShell + CI commands
+- **Tests & Verification:**
+  - `npm run validate:workspaces`, `npm run lint`, `npm run typecheck` → passed across all workspace packages
+  - `npm test` → `25/25` tests passed (`3/3` `@halden-studio/core`, `5/5` `@halden-studio/config-schema`, `4/4` `@halden-studio/industries`, `13/13` `@halden-studio/site-engine`)
+  - `npm run clients:list` & `npm run clients:validate` → discovered and validated `oakridge-outdoor` cleanly
+  - `HALDEN_CLIENT_ID=oakridge-outdoor npm run build` & `HALDEN_CLIENTS_DIR=tests/fixtures/clients HALDEN_CLIENT_ID=cedar-creek-fixture npm run build:client` & `npm run build:clients` → built isolated exports in `dist/clients/oakridge-outdoor/` and `dist/clients/cedar-creek-fixture/`; verified zero cross-client HTML, JS, asset, SEO, or secret leakage
+- **GitHub Commit:** `pending (managed via AI Studio GitHub sync)`
+
 

@@ -15,6 +15,21 @@ export interface LoadClientConfigOptions {
   env?: Record<string, string | undefined>;
 }
 
+export interface DiscoveredClientSummary {
+  clientId: string;
+  configPath: string;
+  publicDir: string | null;
+  industry: string;
+  displayName: string;
+  primaryDomain: string;
+}
+
+export interface ClientRegistryValidationReport {
+  clientsDir: string;
+  validClients: DiscoveredClientSummary[];
+  errors: Array<{ clientId: string; message: string }>;
+}
+
 const CLIENT_CONFIG_FILENAME = 'client.config.json';
 
 function findClientsDirectoryFrom(startDir: string): string | null {
@@ -33,11 +48,17 @@ function findClientsDirectoryFrom(startDir: string): string | null {
   return null;
 }
 
-export function resolveClientsDirectory(explicitClientsDir?: string): string {
-  if (explicitClientsDir !== undefined) {
-    const trimmed = explicitClientsDir.trim();
+export function resolveClientsDirectory(
+  explicitClientsDir?: string,
+  env: Record<string, string | undefined> = process.env
+): string {
+  const candidateDir =
+    explicitClientsDir !== undefined ? explicitClientsDir : env.HALDEN_CLIENTS_DIR;
+
+  if (candidateDir !== undefined) {
+    const trimmed = candidateDir.trim();
     if (!trimmed) {
-      throw new Error('Invalid clientsDir: path cannot be empty.');
+      throw new Error('Invalid clients directory: path cannot be empty.');
     }
     const resolved = path.resolve(trimmed);
     if (!fs.existsSync(resolved) || !fs.statSync(resolved).isDirectory()) {
@@ -63,6 +84,26 @@ export function resolveClientsDirectory(explicitClientsDir?: string): string {
   );
 }
 
+export function listClientIds(
+  options: Pick<LoadClientConfigOptions, 'clientsDir' | 'env'> = {}
+): string[] {
+  const clientsDir = resolveClientsDirectory(options.clientsDir, options.env);
+  const entries = fs.readdirSync(clientsDir, { withFileTypes: true });
+  const ids: string[] = [];
+
+  for (const entry of entries) {
+    if (entry.name.startsWith('.')) {
+      continue;
+    }
+    if (!entry.isDirectory()) {
+      continue;
+    }
+    ids.push(entry.name);
+  }
+
+  return ids.sort((a, b) => a.localeCompare(b));
+}
+
 export function resolveClientId(
   explicitClientId?: string,
   env: Record<string, string | undefined> = process.env
@@ -70,7 +111,7 @@ export function resolveClientId(
   const rawId = explicitClientId !== undefined ? explicitClientId : env.HALDEN_CLIENT_ID;
   if (typeof rawId !== 'string' || rawId.trim().length === 0) {
     throw new Error(
-      'Missing HALDEN_CLIENT_ID. Set HALDEN_CLIENT_ID to a client slug under clients/ (e.g. "oakridge-outdoor").'
+      'Missing HALDEN_CLIENT_ID. Set HALDEN_CLIENT_ID to a valid client slug under clients/.'
     );
   }
 
@@ -84,16 +125,42 @@ export function resolveClientId(
   return slugResult.data;
 }
 
+function confinePathInsideDirectory(baseDir: string, targetPath: string): string {
+  const resolvedBase = path.resolve(baseDir);
+  const resolvedTarget = path.resolve(targetPath);
+  if (
+    resolvedTarget !== resolvedBase &&
+    !resolvedTarget.startsWith(`${resolvedBase}${path.sep}`)
+  ) {
+    throw new Error(
+      `Refusing to read path "${resolvedTarget}" outside clients directory "${resolvedBase}".`
+    );
+  }
+  return resolvedTarget;
+}
+
 export function loadClientConfig(
   options: LoadClientConfigOptions = {}
 ): SupportedClientConfig {
   const clientId = resolveClientId(options.clientId, options.env);
-  const clientsDir = resolveClientsDirectory(options.clientsDir);
-  const configPath = path.join(clientsDir, clientId, CLIENT_CONFIG_FILENAME);
+  const clientsDir = resolveClientsDirectory(options.clientsDir, options.env);
+  const clientRoot = confinePathInsideDirectory(
+    clientsDir,
+    path.join(clientsDir, clientId)
+  );
+  const configPath = confinePathInsideDirectory(
+    clientRoot,
+    path.join(clientRoot, CLIENT_CONFIG_FILENAME)
+  );
 
   if (!fs.existsSync(configPath)) {
+    const available = listClientIds({ clientsDir, env: options.env });
+    const hint =
+      available.length > 0
+        ? ` Available client directories: ${available.join(', ')}.`
+        : '';
     throw new Error(
-      `Client configuration file not found for "${clientId}" at "${configPath}".`
+      `Client configuration file not found for "${clientId}" at "${configPath}".${hint}`
     );
   }
 
@@ -158,5 +225,125 @@ export function loadClientConfig(
     );
   }
 
+  if (validation.data.website.siteId !== clientId) {
+    throw new Error(
+      `Client configuration directory "${clientId}" does not match website.siteId "${validation.data.website.siteId}".`
+    );
+  }
+
   return validation.data;
+}
+
+export function validateAllClientConfigs(
+  options: Pick<LoadClientConfigOptions, 'clientsDir' | 'env'> = {}
+): ClientRegistryValidationReport {
+  const clientsDir = resolveClientsDirectory(options.clientsDir, options.env);
+  const entries = fs.readdirSync(clientsDir, { withFileTypes: true });
+  const validClients: DiscoveredClientSummary[] = [];
+  const errors: Array<{ clientId: string; message: string }> = [];
+
+  const seenBusinessIds = new Map<string, string>();
+  const seenSiteIds = new Map<string, string>();
+  const seenNormalizedSlugs = new Map<string, string>();
+  const seenPrimaryDomains = new Map<string, string>();
+
+  const sortedEntries = [...entries].sort((a, b) => a.name.localeCompare(b.name));
+
+  for (const entry of sortedEntries) {
+    if (entry.name.startsWith('.')) {
+      continue;
+    }
+
+    if (!entry.isDirectory()) {
+      errors.push({
+        clientId: entry.name,
+        message: `Unexpected non-directory file "${entry.name}" inside clients/.`,
+      });
+      continue;
+    }
+
+    const dirName = entry.name;
+    const normalizedSlug = dirName.toLowerCase();
+    const existingSlugDir = seenNormalizedSlugs.get(normalizedSlug);
+    if (existingSlugDir) {
+      errors.push({
+        clientId: dirName,
+        message: `Duplicate client directory identifier "${dirName}" conflicts with "${existingSlugDir}".`,
+      });
+      continue;
+    }
+    seenNormalizedSlugs.set(normalizedSlug, dirName);
+
+    const slugValidation = slugSchema.safeParse(dirName);
+    if (!slugValidation.success) {
+      errors.push({
+        clientId: dirName,
+        message: `Invalid client directory name "${dirName}": must be a lowercase slug.`,
+      });
+      continue;
+    }
+
+    try {
+      const config = loadClientConfig({
+        clientId: dirName,
+        clientsDir,
+        env: options.env,
+      });
+
+      const dupBusinessDir = seenBusinessIds.get(config.business.id);
+      if (dupBusinessDir) {
+        errors.push({
+          clientId: dirName,
+          message: `Duplicate business.id "${config.business.id}" (already claimed by "${dupBusinessDir}").`,
+        });
+        continue;
+      }
+      seenBusinessIds.set(config.business.id, dirName);
+
+      const dupSiteDir = seenSiteIds.get(config.website.siteId);
+      if (dupSiteDir) {
+        errors.push({
+          clientId: dirName,
+          message: `Duplicate website.siteId "${config.website.siteId}" (already claimed by "${dupSiteDir}").`,
+        });
+        continue;
+      }
+      seenSiteIds.set(config.website.siteId, dirName);
+
+      const normalizedDomain = config.website.primaryDomain.toLowerCase();
+      const dupDomainDir = seenPrimaryDomains.get(normalizedDomain);
+      if (dupDomainDir) {
+        errors.push({
+          clientId: dirName,
+          message: `Duplicate website.primaryDomain "${config.website.primaryDomain}" (already claimed by "${dupDomainDir}").`,
+        });
+        continue;
+      }
+      seenPrimaryDomains.set(normalizedDomain, dirName);
+
+      const publicCandidate = path.join(clientsDir, dirName, 'public');
+      validClients.push({
+        clientId: dirName,
+        configPath: path.join(clientsDir, dirName, CLIENT_CONFIG_FILENAME),
+        publicDir:
+          fs.existsSync(publicCandidate) && fs.statSync(publicCandidate).isDirectory()
+            ? publicCandidate
+            : null,
+        industry: config.business.industry,
+        displayName: config.business.displayName,
+        primaryDomain: config.website.primaryDomain,
+      });
+    } catch (error) {
+      errors.push({
+        clientId: dirName,
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  return {
+    clientsDir,
+    validClients,
+    errors,
+  };
 }

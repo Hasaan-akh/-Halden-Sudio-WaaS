@@ -4,12 +4,12 @@
   "private": true,
   "description": "Configuration-driven Next.js website engine for Halden Studio client deployments",
   "scripts": {
-    "dev": "HALDEN_CLIENT_ID=${HALDEN_CLIENT_ID-oakridge-outdoor} next dev -H 0.0.0.0 -p 3000",
-    "build": "NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HALDEN_CLIENT_ID=${HALDEN_CLIENT_ID-oakridge-outdoor} next build",
+    "dev": "node scripts/dev-site.mjs",
+    "build": "node scripts/build-site.mjs",
     "start": "npx --yes serve@14 out -l 3000",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "rm -rf .test-dist && tsc -p tsconfig.test.json && node -e \"require('node:fs').writeFileSync('.test-dist/package.json', '{\\\"type\\\":\\\"module\\\"}')\" && node --import ./scripts/test-esm-hooks.mjs --test .test-dist/src/__tests__/*.test.js",
-    "clean": "rm -rf .next out .test-dist"
+    "test": "node -e \"require('node:fs').rmSync('.test-dist', { recursive: true, force: true })\" && tsc -p tsconfig.test.json && node -e \"require('node:fs').writeFileSync('.test-dist/package.json', '{\\\"type\\\":\\\"module\\\"}')\" && node --import ./scripts/test-esm-hooks.mjs --test .test-dist/src/__tests__/*.test.js",
+    "clean": "node -e \"for (const d of ['.next', 'out', '.test-dist']) require('node:fs').rmSync(d, { recursive: true, force: true })\""
   },
   "dependencies": {
     "@halden-studio/config-schema": "workspace:*",

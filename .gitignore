@@ -13,6 +13,8 @@ build/
 .turbo/
 .open-next/
 .wrangler/
+apps/site-engine/public/images/
+apps/site-engine/.halden-staged-assets.json
 
 # TypeScript
 *.tsbuildinfo

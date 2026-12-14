@@ -1,7 +1,7 @@
 # Halden Studio — Development Roadmap
 
 > Tracks development phases and blocks for **Halden Studio**.  
-> Phase 1 Blocks 1–7 are complete; multi-client CI verification (Block 8), live Cloudflare deployment/email provider wiring, and Phase 2 remain pending.
+> Phase 1 (Blocks 1–8) is complete; Phase 2 (`apps/portal`, database, auth, analytics, additional verticals) and external live Cloudflare deployment/email provider wiring remain pending.
 
 ---
 
@@ -43,13 +43,14 @@
 ### Blocks 6.1–6.3 — Production Website Shell (`apps/site-engine`) *(Completed)*
 - Integrated validated client configuration loading via `HALDEN_CLIENT_ID` (`clients/oakridge-outdoor`), accessible Website Shell + dynamic `SectionRenderer`, SEO (`Metadata`, `sitemap.xml`, `robots.txt`, `LandscapingBusiness` JSON-LD), Next.js `output: 'export'` (`PD-01`), and Cloudflare Pages Functions + Turnstile lead capture (`PD-04`).
 
-### Block 7 — Reference Client & Cloudflare Deployment Readiness *(Completed — Awaiting Approval)*
+### Block 7 — Reference Client & Cloudflare Deployment Readiness *(Completed)*
 - Finalized reference client `clients/oakridge-outdoor/client.config.json` and `clients/oakridge-outdoor/README.md`, hardened `leadRouting` isolation from client HTML/JS, added Turnstile form slot wiring, configured `apps/site-engine/wrangler.toml`, `apps/site-engine/public/_headers`, and root `/functions/api/leads.ts`, verified static export (`apps/site-engine/out/`), and updated `.env.example`, `README.md`, and `docs/*`.
 - Deferred external steps: live Cloudflare Pages deploy, domain provisioning (`PD-05`), and transactional email provider integration (`PD-04` `[OPEN]`).
 
-### Block 8 — Multi-Client Isolation & CI Verification *(Not Started)*
-- Add a second distinct test client configuration to verify strict build/branding/SEO isolation.
-- Configure automated GitHub Actions checks (typecheck, lint, schema tests, build).
+### Block 8 — Multi-Client Isolation & CI/CD *(Completed — Awaiting Approval)*
+- Added multi-client discovery, duplicate ID/domain detection, asset existence validation, per-client `public/` asset staging/cleanup, strict missing-client build failure, and isolated `dist/clients/<client-id>/` outputs across cross-platform Node scripts.
+- Added non-production test fixture `tests/fixtures/clients/cedar-creek-fixture/` and automated cross-client isolation, security, and dual independent build tests.
+- Configured GitHub Actions CI (`.github/workflows/ci.yml`) and manual `workflow_dispatch` deploy workflow (`.github/workflows/deploy-client.yml`).
 
 ---
 

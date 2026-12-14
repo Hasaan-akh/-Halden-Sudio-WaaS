@@ -1,0 +1,92 @@
+name: CI — Quality, Multi-Client Validation & Build
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-and-build:
+    name: Validate, Test & Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'pnpm'
+
+      - name: Install dependencies from lockfile
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate workspace structure
+        run: npm run validate:workspaces
+
+      - name: Lint workspace manifests and TypeScript configs
+        run: npm run lint
+
+      - name: Typecheck all packages
+        run: npm run typecheck
+
+      - name: Run unit, schema, security, and isolation tests
+        run: npm test
+
+      - name: Discover and validate all production client configs
+        run: |
+          npm run clients:list
+          npm run clients:validate
+
+      - name: Validate non-production fixture client config
+        env:
+          HALDEN_CLIENTS_DIR: tests/fixtures/clients
+        run: npm run clients:validate
+
+      - name: Build reference client (oakridge-outdoor)
+        env:
+          HALDEN_CLIENT_ID: oakridge-outdoor
+        run: npm run build
+
+      - name: Build fixture client independently and verify isolation
+        env:
+          HALDEN_CLIENTS_DIR: tests/fixtures/clients
+          HALDEN_CLIENT_ID: cedar-creek-fixture
+        run: npm run build:client
+
+      - name: Verify independent client outputs contain zero cross-client leakage
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const oakHtml = fs.readFileSync("dist/clients/oakridge-outdoor/index.html", "utf8");
+            const cedarHtml = fs.readFileSync("dist/clients/cedar-creek-fixture/index.html", "utf8");
+            if (!oakHtml.includes("Oakridge Outdoor") || oakHtml.includes("Cedar Creek") || oakHtml.includes("cedarcreekfixture.example")) {
+              throw new Error("Cross-client leakage detected in oakridge-outdoor output");
+            }
+            if (!cedarHtml.includes("Cedar Creek") || cedarHtml.includes("Oakridge Outdoor") || cedarHtml.includes("oakridgeoutdoor.example")) {
+              throw new Error("Cross-client leakage detected in cedar-creek-fixture output");
+            }
+            if (!fs.existsSync("dist/clients/oakridge-outdoor/images/oakridge/logo.svg") || fs.existsSync("dist/clients/oakridge-outdoor/images/cedar-creek-fixture/logo.svg")) {
+              throw new Error("Asset isolation failed for oakridge-outdoor");
+            }
+            if (!fs.existsSync("dist/clients/cedar-creek-fixture/images/cedar-creek-fixture/logo.svg") || fs.existsSync("dist/clients/cedar-creek-fixture/images/oakridge/logo.svg")) {
+              throw new Error("Asset isolation failed for cedar-creek-fixture");
+            }
+            console.log("Verified isolated build outputs for oakridge-outdoor and cedar-creek-fixture.");
+          '
