@@ -1,0 +1,16 @@
+# Halden Studio Internal Admin Portal — Cloudflare Workers / R2 / KV Configuration Template
+# Configure bindings and secrets in your Cloudflare Dashboard or environment before deploying.
+# NEVER commit real API tokens, KV namespace IDs, or password hashes to source control.
+
+name = "halden-studio-portal"
+compatibility_date = "2025-03-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Bindings expected by CloudflareR2KvStorageAdapter:
+# [[kv_namespaces]]
+# binding = "HALDEN_PORTAL_KV"
+# id = "<your-kv-namespace-id>"
+
+# [[r2_buckets]]
+# binding = "HALDEN_PORTAL_ASSETS"
+# bucket_name = "halden-portal-assets"

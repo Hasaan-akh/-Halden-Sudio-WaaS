@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "rootDir": ".",
+    "outDir": ".test-dist",
+    "noEmit": false,
+    "declaration": false
+  },
+  "include": [
+    "src/lib/**/*.ts",
+    "src/__tests__/**/*.ts",
+    "src/__tests__/**/*.tsx"
+  ]
+}

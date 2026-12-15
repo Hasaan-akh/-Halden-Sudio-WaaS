@@ -58,4 +58,17 @@ export {
   type LandscapingIndustryOverrides,
 } from './defaults.js';
 
+export {
+  DEFAULT_LANDSCAPING_COLOR_PALETTE,
+  buildDefaultLandscapingPages,
+  buildLandscapingNavigation,
+  generateLandscapingClientConfig,
+  landscapingOnboardingInputSchema,
+  onboardingBrandingColorsSchema,
+  validateLandscapingOnboardingInput,
+  type BuildLandscapingPagesOptions,
+  type LandscapingOnboardingInput,
+  type ParsedLandscapingOnboardingInput,
+} from './generator.js';
+
 export * from './components/index.js';

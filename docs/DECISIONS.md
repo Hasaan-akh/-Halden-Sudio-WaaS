@@ -17,23 +17,19 @@ This document tracks architectural and technical decisions for **Halden Studio**
 | **CD-07** | Governance | Block-based development documented in `GEMINI.md`, `AGENTS.md`, and `docs/*` with explicit approval gates between blocks. | Enforced for all sessions. |
 | **CD-08** | Monorepo Layout & Engine Model | Monorepo uses `apps/site-engine`, `packages/core`, `packages/industries`, `packages/config-schema`, `packages/shared-types`, and `clients/` with a shared parameterized `site-engine`. | Resolves former `PD-02` and `PD-07`; temporary Vite bootstrap files removed in Block 2. |
 | **PD-01** | Cloudflare Deployment Mode | **Selected Option 1:** Next.js Static Export (`output: 'export'`) hosted on Cloudflare Pages. | `[DECIDED]` for Phase 1; one client per build (`dist/clients/<id>/`); `@opennextjs/cloudflare` kept as a future alternative. |
-| **PD-04** | Lead Capture Backend | **Selected:** Cloudflare Pages Functions + Cloudflare Turnstile + transactional email API, supporting `leadRouting` (`recipientEmail`, `ccEmails`, `webhookUrl`). | `[DECIDED]` for Phase 1; specific email provider remains open (`LeadEmailAdapter` interface implemented). |
+| **PD-04** | Lead Capture Backend | **Selected:** Cloudflare Pages Functions + Cloudflare Turnstile + transactional email API, plus **Phase 1 WhatsApp-first lead option** (`whatsapp` default for new clients, `email`, `both`, `manual`). | `[DECIDED]` for Phase 1; WhatsApp generates safe `wa.me` links requiring user Send; email provider adapter remains open (`LeadEmailAdapter`). |
+| **CD-09** | Internal Creation Portal (`apps/portal`) | Private admin-only Next.js 15 workspace separate from static client exports (`apps/site-engine`), secured via Web-Crypto PBKDF2/HMAC auth, CSRF origin guards, R2/KV or local workspace storage, and explicit deploy approval. | Keeps public client bundles 100% static and isolated from admin routes, assets, and billing metadata. |
+| **CD-10** | Multi-Page & Single-Page Support | `apps/site-engine` uses optional catch-all `[[...slug]]/page.tsx` driven by `website.structure`, supporting both single-page (`oakridge-outdoor`) and multi-page routes (`/about`, `/services/<id>`, etc.). | Preserves `output: 'export'` compatibility and skips disabled pages from export & sitemap. |
 
 ### PD-01: Cloudflare Deployment Mode for Next.js `[DECIDED]`
-- **Selected Option:** Option 1 — **Next.js Static Export (`output: 'export'`) hosted on Cloudflare Pages**.
-- **Rationale:** Phase 1 client websites are primarily content-driven and do not require Next.js server-side rendering.
-- **Limitations:** Next.js API routes, server-side cookies, and other server-dependent features are unavailable with static export.
-- **Future Alternative:** Keep **`@opennextjs/cloudflare`** (Cloudflare Workers) as a possible future alternative if dynamic server-side functionality becomes necessary.
-- **Impacts:** Site Engine & Cloudflare Deployment blocks.
+- **Selected Option:** Option 1 — **Next.js Static Export (`output: 'export'`) hosted on Cloudflare Pages** for public client websites (`apps/site-engine`), paired with a separate private admin workspace (`apps/portal`).
+- **Rationale:** Client websites remain ultra-fast static exports with zero admin attack surface, while the internal dashboard handles onboarding, R2/KV storage, asset validation, preview, and explicit-approval deployments.
 
 ### PD-04: Phase 1 Lead-Capture & Spam Protection Backend `[DECIDED]`
 - **Selected Architecture:**
-  - **Submission Backend:** **Cloudflare Pages Functions** as the form submission endpoint.
-  - **Spam Protection:** **Cloudflare Turnstile**.
-  - **Lead Delivery:** **Transactional email API** to deliver leads to the business owner.
-  - **Configuration Support:** Must support the existing `leadRouting` configuration (`recipientEmail`, `ccEmails`, and `webhookUrl`).
-- **Remaining Open Sub-Decisions:** The specific transactional email provider (e.g., Resend, Postmark, SendGrid, etc.) remains undecided (`[OPEN]`).
-- **Impacts:** Core Framework & Site Engine lead-capture blocks.
+  - **WhatsApp-First Phase 1 Option:** New portal-onboarded clients default to `contact.leadHandling.mode: "whatsapp"`, constructing clean `https://wa.me/<digits>?text=...` links from the configured business WhatsApp number without requiring an external email provider.
+  - **Email / Webhook Backend:** **Cloudflare Pages Functions** (`functions/api/leads.ts`) + **Cloudflare Turnstile** + provider-independent `LeadEmailAdapter` (`recipientEmail`, `ccEmails`, `webhookUrl`).
+- **Remaining Open Sub-Decisions:** The specific transactional email API provider (e.g., Resend, Postmark, SendGrid) for automated email delivery remains `[OPEN]` until activated.
 
 ---
 
@@ -44,17 +40,15 @@ This document tracks architectural and technical decisions for **Halden Studio**
 ### PD-03: Monorepo Task Runner `[PROPOSED]`
 - **Options:**
   1. **`pnpm` workspaces + cross-platform Node scripts** (`scripts/*.mjs` — active through Phase 1).
-  2. **`pnpm` workspaces + Turborepo** (`turbo.json`) for cached builds/typechecks across packages and multi-client builds as client count scales.
+  2. **`pnpm` workspaces + Turborepo** (`turbo.json`) for cached builds/typechecks across packages as client count scales.
 - **Impacts:** Future build/CI caching optimization.
 
 ### PD-05: Custom Domain & Cloudflare Provisioning Workflow `[PROPOSED]`
 - **Question:** As client volume grows, will new Cloudflare Pages projects and custom domains be provisioned manually, via Terraform/API automation, or via Cloudflare for SaaS custom hostnames?
-- **Impacts:** Operational onboarding automation beyond manual `deploy-client.yml` / Pages Git setup.
+- **Impacts:** Operational onboarding automation beyond manual `deploy-client.yml` / Pages Git setup and portal Cloudflare Wrangler deployment.
 
-### PD-06: Phase 2 Database, Auth, CMS & Analytics Stack `[PROPOSED]`
+### PD-06: Phase 2 Self-Service Client Portal & Analytics Stack `[PROPOSED]`
 - **Questions:**
-  - Database: Cloudflare D1 vs. external PostgreSQL (e.g., Neon / Supabase / Cloud SQL).
-  - ORM: Drizzle ORM vs. Prisma.
-  - Authentication: Auth.js / Better Auth / Clerk / Supabase Auth.
-  - Analytics: Cloudflare Web Analytics vs. first-party event tracking vs. Plausible/PostHog.
-- **Impacts:** Phase 2 blocks.
+  - Multi-tenant client login & role-based access control (beyond internal Halden Studio admin auth).
+  - Relational database (Cloudflare D1 vs. PostgreSQL) and privacy-friendly analytics.
+- **Impacts:** Phase 2 self-service client portal blocks.

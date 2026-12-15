@@ -64,6 +64,33 @@ export const socialLinkSchema = z.object({
   label: z.string().trim().max(60).optional(),
 });
 
+export const leadHandlingModeSchema = z.enum([
+  'whatsapp',
+  'email',
+  'both',
+  'manual',
+]);
+
+export const leadHandlingSchema = z
+  .object({
+    mode: leadHandlingModeSchema.default('email'),
+    whatsappNumber: phoneSchema.optional(),
+    whatsappPrefillIntro: z.string().trim().max(240).optional(),
+    manualInstructions: z.string().trim().max(320).optional(),
+  })
+  .superRefine((config, ctx) => {
+    if (
+      (config.mode === 'whatsapp' || config.mode === 'both') &&
+      !config.whatsappNumber
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'WhatsApp number is required when lead handling uses WhatsApp',
+        path: ['whatsappNumber'],
+      });
+    }
+  });
+
 export const leadRoutingSchema = z.object({
   recipientEmail: emailSchema,
   ccEmails: z.array(emailSchema).optional(),
@@ -77,6 +104,7 @@ export const contactInfoSchema = z.object({
   address: addressInfoSchema.optional(),
   hours: z.array(businessHoursEntrySchema).default([]),
   socialLinks: z.array(socialLinkSchema).optional(),
+  leadHandling: leadHandlingSchema.optional(),
   leadRouting: leadRoutingSchema,
 });
 
@@ -139,11 +167,78 @@ export const seoConfigSchema = z.object({
   schemaOrgType: z.string().trim().min(1).max(80).default('LocalBusiness'),
 });
 
+export const websiteStructureModeSchema = z.enum(['single-page', 'multi-page']);
+
+export const websitePageKeySchema = z.enum([
+  'home',
+  'about',
+  'services',
+  'projects',
+  'reviews',
+  'contact',
+  'estimate',
+]);
+
+export const websitePageConfigSchema = z.object({
+  key: websitePageKeySchema,
+  path: z
+    .string()
+    .trim()
+    .min(1)
+    .max(80)
+    .refine(
+      (value) => value === '/' || /^\/[a-z0-9-]+(?:\/[a-z0-9-]+)*$/.test(value),
+      'Page path must be "/" or a clean lowercase route like "/about"'
+    ),
+  navLabel: z.string().trim().min(1).max(40),
+  title: z.string().trim().min(2).max(120),
+  description: z.string().trim().max(320).optional(),
+  enabled: z.boolean().default(true),
+});
+
+export const websiteStructureSchema = z
+  .object({
+    mode: websiteStructureModeSchema.default('single-page'),
+    pages: z.array(websitePageConfigSchema).default([]),
+    generateServiceDetailPages: z.boolean().default(true),
+  })
+  .superRefine((structure, ctx) => {
+    const seenPaths = new Set<string>();
+    structure.pages.forEach((page, index) => {
+      if (seenPaths.has(page.path)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `Duplicate page path "${page.path}"`,
+          path: ['pages', index, 'path'],
+        });
+      }
+      seenPaths.add(page.path);
+    });
+    if (structure.mode === 'multi-page') {
+      const enabledCount = structure.pages.filter((page) => page.enabled).length;
+      if (enabledCount === 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'At least one enabled page is required in multi-page mode',
+          path: ['pages'],
+        });
+      }
+    }
+  });
+
+export const aboutSectionSchema = z.object({
+  heading: z.string().trim().min(3).max(160),
+  story: z.string().trim().min(20).max(2500),
+  highlights: z.array(z.string().trim().min(2).max(140)).optional(),
+  teamPhotos: z.array(imageAssetSchema).optional(),
+});
+
 export const websiteConfigSchema = z.object({
   siteId: slugSchema,
   primaryDomain: domainSchema,
   additionalDomains: z.array(domainSchema).optional(),
   locale: z.string().trim().min(2).max(20).default('en-US'),
+  structure: websiteStructureSchema.optional(),
   navigation: z.object({
     items: z.array(navigationItemSchema).min(1, 'At least one navigation item is required'),
     primaryCta: actionLinkSchema.optional(),
@@ -158,6 +253,7 @@ export const websiteConfigSchema = z.object({
         backgroundImage: imageAssetSchema.optional(),
       })
       .optional(),
+    about: aboutSectionSchema.optional(),
     enabledSections: z.array(z.string().trim().min(1).max(60)).default([]),
   }),
   footer: z
@@ -178,4 +274,59 @@ export const websiteConfigSchema = z.object({
       enableTestimonials: true,
       enableGallery: true,
     }),
+});
+
+export const clientPackageTierSchema = z.enum(['starter', 'growth', 'pro']);
+
+export const clientPaymentStatusSchema = z.enum([
+  'pending',
+  'paid',
+  'overdue',
+  'paused',
+]);
+
+export const clientDeploymentStatusSchema = z.enum([
+  'draft',
+  'built',
+  'deployed',
+  'failed',
+]);
+
+export const clientAssetCategorySchema = z.enum([
+  'logo',
+  'hero',
+  'service',
+  'gallery',
+  'team',
+  'og',
+  'other',
+]);
+
+export const clientAssetRecordSchema = z.object({
+  id: z.string().trim().min(1).max(120),
+  clientId: slugSchema,
+  category: clientAssetCategorySchema,
+  filename: z.string().trim().min(1).max(160),
+  contentType: z.string().trim().min(3).max(80),
+  sizeBytes: z.number().int().positive(),
+  storageKey: z.string().trim().min(1).max(260),
+  publicUrl: z.string().trim().min(1).max(320),
+  uploadedAt: z.string().trim().min(1).max(60),
+});
+
+export const clientAdminMetadataSchema = z.object({
+  clientId: slugSchema,
+  packageTier: clientPackageTierSchema.default('starter'),
+  paymentStatus: clientPaymentStatusSchema.default('pending'),
+  paymentNotes: z.string().trim().max(500).optional(),
+  deploymentStatus: clientDeploymentStatusSchema.default('draft'),
+  cloudflareProjectName: slugSchema.optional(),
+  lastBuildAt: z.string().trim().max(60).optional(),
+  lastBuildOutputDir: z.string().trim().max(260).optional(),
+  lastDeployAt: z.string().trim().max(60).optional(),
+  lastDeployUrl: z.string().trim().max(260).optional(),
+  lastDeployLog: z.string().trim().max(4000).optional(),
+  lastError: z.string().trim().max(1000).optional(),
+  updatedAt: z.string().trim().min(1).max(60),
+  createdAt: z.string().trim().min(1).max(60),
 });

@@ -1,0 +1,31 @@
+{
+  "name": "@halden-studio/portal",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Private Halden Studio internal website creation, preview, and deployment dashboard",
+  "scripts": {
+    "dev": "next dev -H 0.0.0.0 -p 3000",
+    "build": "node scripts/build-portal.mjs",
+    "start": "next start -H 0.0.0.0 -p 3000",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node -e \"require('node:fs').rmSync('.test-dist', { recursive: true, force: true })\" && tsc -p tsconfig.test.json && node -e \"require('node:fs').writeFileSync('.test-dist/package.json', '{\\\"type\\\":\\\"module\\\"}')\" && node --import ./scripts/test-esm-hooks.mjs --test .test-dist/src/__tests__/*.test.js",
+    "clean": "node -e \"for (const d of ['.next', '.test-dist']) require('node:fs').rmSync(d, { recursive: true, force: true })\""
+  },
+  "dependencies": {
+    "@halden-studio/config-schema": "workspace:*",
+    "@halden-studio/core": "workspace:*",
+    "@halden-studio/industries": "workspace:*",
+    "@halden-studio/shared-types": "workspace:*",
+    "next": "^15.3.3",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^4.1.0"
+  }
+}

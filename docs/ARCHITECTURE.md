@@ -73,19 +73,24 @@ Halden Studio is a **configuration-driven Website-as-a-Service (WaaS)** platform
   ci.yml                         # PR & main CI (install, lint, typecheck, test, client validation, isolation builds)
   deploy-client.yml              # Manual workflow_dispatch deploy for one client via GitHub Secrets
 apps/
-  site-engine/                   # Shared Next.js 15 static-export website engine
+  portal/                        # Private Halden Studio internal website creation dashboard (Next.js 15)
+    src/app/api/admin/           # Authenticated admin APIs (auth claim/login, clients, assets, validate, build, deploy)
+    src/app/api/assets/          # Authenticated tenant-isolated asset proxy
+    src/app/preview/             # Private Desktop (1440px) & Mobile (390px) multi-page client preview
+    src/lib/storage.ts           # PortalStorageAdapter (LocalWorkspace + Cloudflare R2/KV)
+    wrangler.toml                # R2 bucket + KV namespace bindings template
+  site-engine/                   # Shared Next.js 15 static-export website engine (`[[...slug]]/page.tsx`)
     functions/api/leads.ts       # Canonical Cloudflare Pages Function (POST /api/leads)
     public/_headers              # Shared Cloudflare Pages caching & security headers
     scripts/                     # Cross-platform client-assets, build-site, and dev-site scripts
     wrangler.toml                # Wrangler Pages config
-  portal/                        # [Planned - Phase 2] Database-backed Client Portal
 packages/
   core/                          # Layer 1: Design tokens, ThemeProvider, UI primitives
-  industries/                    # Layer 2: Industry modules (us-landscaping)
+  industries/                    # Layer 2: Industry modules (us-landscaping + guided config generator)
   config-schema/                 # Layer 1/3 contract: Zod schemas & config validator
   shared-types/                  # Shared TypeScript interfaces across apps and packages
 clients/
-  oakridge-outdoor/              # Layer 3: Reference US landscaping client configuration & assets
+  oakridge-outdoor/              # Reference US landscaping client configuration & assets (single-page)
 tests/fixtures/clients/
   cedar-creek-fixture/           # Non-production test fixture for multi-client isolation & build testing
 functions/
@@ -97,22 +102,20 @@ scripts/                         # Cross-platform workspace, validation, build, 
 
 ## 4. Phase One vs. Phase Two Distinction
 
-### Phase One: Configuration-Driven WaaS Delivery (Complete through Block 8)
-- **Data Source:** Declarative JSON configurations (`clients/<id>/client.config.json`), validated at build time and in CI with **Zod**.
-- **Website Engine:** Shared Next.js 15 `apps/site-engine` with `output: 'export'` and `images: { unoptimized: true }` (`PD-01` `[DECIDED]`).
-- **Build & Output Isolation:** One-client-per-build via `HALDEN_CLIENT_ID`; isolated exports written to `dist/clients/<client-id>/` and `apps/site-engine/out/`.
-- **Lead Capture:** **Cloudflare Pages Functions** (`/functions/api/leads.ts` -> `POST /api/leads`) with `415`/`413`/Zod/honeypot checks, **Cloudflare Turnstile** (`TURNSTILE_SECRET_KEY`), webhook delivery (`HALDEN_LEAD_WEBHOOK_URL`), and provider-independent `LeadEmailAdapter` (`PD-04` `[DECIDED]`, specific email provider `[OPEN]`).
-- **No Client Login Portal:** Configurations are Git-versioned; no database or auth system exists in Phase 1.
+### Phase One: Configuration-Driven WaaS + Internal Creation Portal (Complete)
+- **Public Websites (`apps/site-engine`):** Declarative Zod-validated JSON configs (`clients/<id>/client.config.json`) compiled into isolated single-page or multi-page static exports (`dist/clients/<client-id>/` and `apps/site-engine/out/`) via `HALDEN_CLIENT_ID` (`PD-01`).
+- **Internal Creation Portal (`apps/portal`):** Private admin-only dashboard protected by Web-Crypto PBKDF2-SHA256 / HMAC-SHA256 auth + atomic first-run claim + same-origin CSRF checks, supporting guided onboarding, config generation (`packages/industries`), tenant-isolated image uploads (`<clientId>/<category>/...`), Desktop/Mobile preview, billing/package tracking (`starter | growth | pro`), static build verification, and explicit-approval Cloudflare Pages deployment (`CD-09`).
+- **Lead Handling:** Defaults newly generated clients to WhatsApp (`https://wa.me/...` with manual customer send and optional email), while continuing to support **Cloudflare Pages Functions** (`/functions/api/leads.ts`) + Turnstile + webhook + `LeadEmailAdapter` (`PD-04`).
 
-### Phase Two: Database-Backed Client Portal, CMS & Analytics (Planned — Not Started)
-- Persistent relational database, `apps/portal`, privacy-friendly analytics, and additional local service industry verticals (`PD-06` `[PROPOSED]`).
+### Phase Two: Self-Service Client Portal, Multi-User Accounts & Additional Verticals (Planned)
+- Multi-tenant client login, analytics, and additional local service industry verticals (`PD-06` `[PROPOSED]`).
 
 ---
 
 ## 5. Pending Architectural Decisions
 
 See [`DECISIONS.md`](./DECISIONS.md) for details:
-- `PD-04` sub-decision `[OPEN]`: Specific transactional email API provider (Resend, Postmark, SendGrid, etc.).
+- `PD-04` sub-decision `[OPEN]`: Specific transactional email API provider (Resend, Postmark, SendGrid, etc.) for automated email delivery.
 - `PD-03` `[PROPOSED]`: Monorepo task runner (`pnpm` workspaces only vs. Turborepo).
 - `PD-05` `[PROPOSED]`: Custom domain & Cloudflare Pages provisioning automation workflow.
-- `PD-06` `[PROPOSED]`: Phase 2 database, ORM, auth, CMS storage, and analytics stack.
+- `PD-06` `[PROPOSED]`: Phase 2 self-service client auth, database, and analytics stack.

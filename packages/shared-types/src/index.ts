@@ -11,12 +11,21 @@ export type {
 } from './common.js';
 
 export type {
+  AboutSectionConfig,
   AddressInfo,
   BrandingThemeConfig,
   BusinessInfo,
+  ClientAdminMetadata,
+  ClientAssetCategory,
+  ClientAssetRecord,
   ClientConfig,
+  ClientDeploymentStatus,
+  ClientPackageTier,
+  ClientPaymentStatus,
   ContactInfo,
   GalleryAsset,
+  LeadHandlingConfig,
+  LeadHandlingMode,
   LeadRoutingConfig,
   SeoConfig,
   ServiceArea,
@@ -24,4 +33,8 @@ export type {
   SocialLink,
   TestimonialItem,
   WebsiteConfig,
+  WebsitePageConfig,
+  WebsitePageKey,
+  WebsiteStructureConfig,
+  WebsiteStructureMode,
 } from './client.js';

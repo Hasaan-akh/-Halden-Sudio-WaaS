@@ -6,10 +6,15 @@ import {
   type LandscapingConversionConfig,
 } from '@halden-studio/industries';
 import type { ContactInfo } from '@halden-studio/shared-types';
-import { DEFAULT_LEAD_ENDPOINT, parseLeadSubmission } from '../../lib/lead-capture';
+import {
+  DEFAULT_LEAD_ENDPOINT,
+  buildWhatsAppLeadUrl,
+  parseLeadSubmissionForMode,
+} from '../../lib/lead-capture';
 
 export interface LeadEstimateSectionClientProps {
   siteId: string;
+  businessName?: string;
   contact: Omit<ContactInfo, 'leadRouting'>;
   conversion: LandscapingConversionConfig;
   endpoint?: string;
@@ -19,7 +24,8 @@ type SubmissionState =
   | { status: 'idle' }
   | { status: 'submitting' }
   | { status: 'error'; message: string }
-  | { status: 'success'; message: string };
+  | { status: 'success'; message: string }
+  | { status: 'whatsapp-ready'; url: string; message: string };
 
 const TURNSTILE_SCRIPT_SRC =
   'https://challenges.cloudflare.com/turnstile/v0/api.js';
@@ -34,15 +40,32 @@ declare global {
 
 export function LeadEstimateSectionClient({
   siteId,
+  businessName = 'our landscaping team',
   contact,
   conversion,
   endpoint = process.env.NEXT_PUBLIC_LEAD_ENDPOINT ?? DEFAULT_LEAD_ENDPOINT,
 }: LeadEstimateSectionClientProps) {
+  const leadHandling = contact.leadHandling;
+  const configuredMode = leadHandling?.mode ?? 'email';
+  const hasWhatsAppNumber = Boolean(leadHandling?.whatsappNumber?.trim());
+  const defaultChannel =
+    configuredMode === 'whatsapp' || (configuredMode === 'both' && hasWhatsAppNumber)
+      ? 'whatsapp'
+      : 'email';
+
+  const [selectedChannel, setSelectedChannel] = useState<'whatsapp' | 'email'>(defaultChannel);
   const [state, setState] = useState<SubmissionState>({ status: 'idle' });
   const turnstileSiteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
+  const activeChannel =
+    configuredMode === 'both'
+      ? selectedChannel
+      : configuredMode === 'whatsapp'
+        ? 'whatsapp'
+        : 'email';
+
   useEffect(() => {
-    if (!turnstileSiteKey || typeof document === 'undefined') {
+    if (activeChannel !== 'email' || !turnstileSiteKey || typeof document === 'undefined') {
       return;
     }
 
@@ -58,7 +81,7 @@ export function LeadEstimateSectionClient({
     script.async = true;
     script.defer = true;
     document.head.appendChild(script);
-  }, [turnstileSiteKey]);
+  }, [activeChannel, turnstileSiteKey]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -91,7 +114,7 @@ export function LeadEstimateSectionClient({
       honeypot: String(formData.get('companyWebsite') ?? '') || undefined,
     };
 
-    const validation = parseLeadSubmission(rawPayload);
+    const validation = parseLeadSubmissionForMode(rawPayload, activeChannel);
     if (!validation.success) {
       const firstIssue = validation.issues[0];
       setState({
@@ -114,6 +137,32 @@ export function LeadEstimateSectionClient({
       return;
     }
 
+    if (activeChannel === 'whatsapp') {
+      try {
+        const waUrl = buildWhatsAppLeadUrl({
+          whatsappNumber: leadHandling?.whatsappNumber,
+          businessName,
+          prefillIntro: leadHandling?.whatsappPrefillIntro,
+          lead: validation.data,
+        });
+        setState({
+          status: 'whatsapp-ready',
+          url: waUrl,
+          message:
+            'Your message is prepared. Click Open WhatsApp below and press Send inside WhatsApp to deliver your request.',
+        });
+      } catch (err) {
+        setState({
+          status: 'error',
+          message:
+            err instanceof Error
+              ? err.message
+              : `WhatsApp is not configured. Please call ${contact.phone}.`,
+        });
+      }
+      return;
+    }
+
     setState({ status: 'submitting' });
 
     try {
@@ -131,7 +180,7 @@ export function LeadEstimateSectionClient({
             serverError = errorJson.error.trim();
           }
         } catch {
-          // Non-JSON upstream error (e.g. local Next.js dev server without Pages Functions)
+          // Non-JSON upstream error
         }
 
         setState({
@@ -159,10 +208,47 @@ export function LeadEstimateSectionClient({
     }
   }
 
+  const formHeaderSlot =
+    configuredMode === 'both' && hasWhatsAppNumber ? (
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-border pb-4">
+        <span className="text-xs font-medium text-brand-muted">Choose how to send</span>
+        <div className="inline-flex rounded-control border border-brand-border bg-brand-surface p-0.5">
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedChannel('whatsapp');
+              setState({ status: 'idle' });
+            }}
+            className={
+              selectedChannel === 'whatsapp'
+                ? 'rounded-control bg-brand-primary px-3 py-1.5 text-xs font-semibold text-brand-on-primary'
+                : 'rounded-control px-3 py-1.5 text-xs font-medium text-brand-text'
+            }
+          >
+            WhatsApp (Fastest)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedChannel('email');
+              setState({ status: 'idle' });
+            }}
+            className={
+              selectedChannel === 'email'
+                ? 'rounded-control bg-brand-primary px-3 py-1.5 text-xs font-semibold text-brand-on-primary'
+                : 'rounded-control px-3 py-1.5 text-xs font-medium text-brand-text'
+            }
+          >
+            Online Form
+          </button>
+        </div>
+      </div>
+    ) : undefined;
+
   const formFooterSlot =
-    turnstileSiteKey || state.status !== 'idle' ? (
+    (activeChannel === 'email' && turnstileSiteKey) || state.status !== 'idle' ? (
       <div className="space-y-4">
-        {turnstileSiteKey ? (
+        {activeChannel === 'email' && turnstileSiteKey ? (
           <div className="cf-turnstile" data-sitekey={turnstileSiteKey} />
         ) : null}
 
@@ -176,9 +262,26 @@ export function LeadEstimateSectionClient({
                 : 'rounded-control border border-brand-border bg-brand-surface px-4 py-3 text-sm text-brand-text shadow-token-sm'
             }
           >
-            {state.status === 'submitting'
-              ? 'Sending your estimate request...'
-              : state.message}
+            <p>
+              {state.status === 'submitting'
+                ? 'Sending your estimate request...'
+                : state.message}
+            </p>
+            {state.status === 'whatsapp-ready' ? (
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <a
+                  href={state.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center rounded-control bg-brand-primary px-4 py-2 text-xs font-semibold text-brand-on-primary no-underline hover:opacity-90"
+                >
+                  Open WhatsApp &amp; Press Send
+                </a>
+                <span className="text-xs text-brand-muted">
+                  Messages are sent directly by you inside WhatsApp.
+                </span>
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -188,11 +291,24 @@ export function LeadEstimateSectionClient({
     <LandscapingEstimateSection
       contact={contact}
       conversion={conversion}
-      formAction={endpoint}
-      formMethod="post"
+      formAction={activeChannel === 'email' ? endpoint : undefined}
+      formMethod={activeChannel === 'email' ? 'post' : undefined}
       onSubmit={handleSubmit}
+      formHeaderSlot={formHeaderSlot}
       formFooterSlot={formFooterSlot}
       isSubmitting={state.status === 'submitting'}
+      requireEmail={activeChannel !== 'whatsapp'}
+      submitLabel={
+        activeChannel === 'whatsapp'
+          ? 'Prepare WhatsApp Message'
+          : conversion.estimateCtaLabel
+      }
+      submitHelperText={
+        activeChannel === 'whatsapp'
+          ? 'Opens a pre-filled WhatsApp summary; press Send inside WhatsApp to deliver.'
+          : 'Your estimate request goes directly to our local team.'
+      }
+      hideForm={configuredMode === 'manual'}
     />
   );
 }

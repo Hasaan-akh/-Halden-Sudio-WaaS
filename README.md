@@ -2,8 +2,8 @@
 
 **Halden Studio** is a Website-as-a-Service (WaaS) platform built to deliver, manage, and scale high-converting websites for local service businesses—starting with **US landscaping businesses** and expanding into adjacent local service verticals.
 
-> **Project Status:** **Phase 1 Complete (Blocks 1–8)** — Multi-client isolation, automated validation, and GitHub Actions CI/CD are implemented.  
-> Phase 2 (`apps/portal`, database, CMS, authentication, and additional verticals) has not started.
+> **Project Status:** **Phase 1 + Internal Website Creation Dashboard (`apps/portal`) Complete** — Multi-client isolation, single-page/multi-page static exports, WhatsApp-first Phase 1 lead handling, private admin portal, and CI/CD are implemented.  
+> Phase 2 (self-service client accounts, analytics, and additional verticals) has not started.
 
 ---
 
@@ -37,13 +37,17 @@ halden-studio/
 │   ├── ci.yml                      # Automated PR & main branch validation, tests, and isolated builds
 │   └── deploy-client.yml           # Manual workflow_dispatch deploy for one client via GitHub Secrets
 ├── apps/
-│   ├── site-engine/                # Shared configuration-driven Next.js static site engine
-│   │   ├── functions/api/leads.ts  # Canonical Cloudflare Pages Function (POST /api/leads)
-│   │   ├── public/_headers         # Shared Cloudflare Pages caching & security headers
-│   │   ├── scripts/                # Cross-platform client asset staging, build, and dev launchers
-│   │   ├── src/                    # App Router pages, shell, SEO/config loaders, isolation & lead tests
-│   │   └── wrangler.toml           # Wrangler Pages configuration
-│   └── portal/                     # [Planned - Phase 2] Database-backed client portal
+│   ├── portal/                     # Private Halden Studio internal website creation & deployment dashboard
+│   │   ├── src/app/api/admin/      # Authenticated admin APIs (auth, clients, assets, validate, build, deploy)
+│   │   ├── src/app/preview/        # Private Desktop (1440px) & Mobile (390px) live preview
+│   │   ├── src/lib/                # PBKDF2/HMAC auth, Local/R2+KV storage adapters, build & deploy gates
+│   │   └── wrangler.toml           # Cloudflare KV + R2 bindings configuration
+│   └── site-engine/                # Shared configuration-driven Next.js static site engine
+│       ├── functions/api/leads.ts  # Canonical Cloudflare Pages Function (POST /api/leads)
+│       ├── public/_headers         # Shared Cloudflare Pages caching & security headers
+│       ├── scripts/                # Cross-platform client asset staging, build, and dev launchers
+│       ├── src/                    # App Router [[...slug]] pages, shell, SEO/config loaders, tests
+│       └── wrangler.toml           # Wrangler Pages configuration
 ├── packages/
 │   ├── shared-types/               # Layer 1/3 shared TypeScript contracts
 │   ├── config-schema/              # Layer 1/3 Zod schemas & validation helpers
@@ -136,10 +140,15 @@ npm run validate:workspaces
 npm run lint
 npm run typecheck
 npm test
+npm run functions:verify
 ```
-Preview locally on port `3000`:
-- **bash/zsh:** `HALDEN_CLIENT_ID=oakridge-outdoor npm run dev`
-- **Windows PowerShell:** `$env:HALDEN_CLIENT_ID = "oakridge-outdoor"; npm run dev`
+Start the private **Halden Studio Website Creation Dashboard** on port `3000`:
+```bash
+npm run dev
+```
+Preview a single client site directly via `@halden-studio/site-engine`:
+- **bash/zsh:** `HALDEN_CLIENT_ID=oakridge-outdoor npm run dev:site`
+- **Windows PowerShell:** `$env:HALDEN_CLIENT_ID = "oakridge-outdoor"; npm run dev:site`
 
 ---
 
@@ -191,6 +200,6 @@ Configure in each client's Cloudflare Pages project (**Settings → Environment 
 
 ## Current Phase 1 Technical Limitations
 
-- **Static Export (`PD-01`):** Next.js server-side features (Route Handlers inside Next.js, SSR cookies, `next/image` optimization server) are disabled; dynamic API handling runs in Cloudflare Pages Functions (`functions/api/leads.ts`).
-- **Transactional Email Provider (`PD-04` `[OPEN]`):** `functions/api/leads.ts` performs Zod validation, honeypot/size/Turnstile checks, and optional webhook forwarding (`HALDEN_LEAD_WEBHOOK_URL`), using a provider-independent `LeadEmailAdapter` seam until a transactional email API vendor is selected.
-- **No Phase 2 Backend:** Client configs are Git-versioned JSON files; there is no database, CMS, authentication, or client portal in Phase 1.
+- **Static Export (`PD-01`):** Public client sites (`apps/site-engine`) remain 100% static exports (`output: 'export'`); dynamic form routing runs via WhatsApp links (`wa.me`) or Cloudflare Pages Functions (`functions/api/leads.ts`).
+- **Transactional Email Provider (`PD-04` `[OPEN]`):** New clients onboarded in `apps/portal` default to `whatsapp` lead handling (no email API key required); automated email delivery via `functions/api/leads.ts` still uses a provider-independent `LeadEmailAdapter` seam until an email vendor is selected.
+- **No Self-Service Client Login (Phase 2):** `apps/portal` is strictly for private internal Halden Studio administrator use; multi-tenant self-service client accounts belong to Phase 2.

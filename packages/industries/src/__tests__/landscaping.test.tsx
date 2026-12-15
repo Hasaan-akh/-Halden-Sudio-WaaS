@@ -6,11 +6,14 @@ import type { ClientConfig } from '@halden-studio/shared-types';
 import {
   DEFAULT_LANDSCAPING_INDUSTRY_CONFIG,
   DEFAULT_LANDSCAPING_SEASONAL_HIGHLIGHTS,
+  LandscapingAboutSection,
+  LandscapingContactSection,
   LandscapingEstimateSection,
   LandscapingGallerySection,
   LandscapingHeroSection,
   LandscapingSeasonalSection,
   LandscapingServiceAreasSection,
+  LandscapingServiceDetailSection,
   LandscapingServicesSection,
   LandscapingTestimonialsSection,
   LandscapingTrustBarSection,
@@ -19,10 +22,12 @@ import {
   createDefaultLandscapingIndustryConfig,
   createDefaultLandscapingServiceCatalog,
   createLandscapingSeoDefaults,
+  generateLandscapingClientConfig,
   landscapingIndustryConfigSchema,
   parseLandscapingClientConfig,
   resolveLandscapingSeoTitle,
   validateLandscapingClientConfig,
+  validateLandscapingOnboardingInput,
   type LandscapingClientConfigInput,
   type LandscapingIndustryConfig,
 } from '../index.js';
@@ -381,5 +386,89 @@ describe('@halden-studio/industries — US Landscaping module', () => {
     assert.match(html, /\(919\) 555-0182/);
     assert.match(html, /Request a Free Estimate/);
     assert.doesNotMatch(html, /estimates@oakridgeoutdoor\.example/);
+  });
+
+  it('generates valid single-page and multi-page landscaping configs with WhatsApp defaults and zero fake business data', () => {
+    const invalid = validateLandscapingOnboardingInput({
+      clientId: 'green-valley',
+      businessName: 'Green Valley Turf',
+      description: 'Lawn care and garden design.',
+      primaryDomain: 'greenvalleyturf.example',
+      phone: '(512) 555-0100',
+      email: 'info@greenvalleyturf.example',
+      address: { city: 'Austin', state: 'TX' },
+      serviceAreas: [{ id: 'austin', name: 'Austin', isPrimary: true }],
+    });
+    assert.equal(invalid.success, false);
+    if (!invalid.success) {
+      assert.ok(
+        invalid.issues.some((i) => i.path === 'leadHandling.whatsappNumber')
+      );
+    }
+
+    const generated = generateLandscapingClientConfig({
+      clientId: 'blue-ridge-lawns',
+      businessName: 'Blue Ridge Lawns',
+      description: 'Residential lawn care, planting, and hardscaping across Asheville.',
+      primaryDomain: 'blueridgelawns.example',
+      phone: '(828) 555-0190',
+      email: 'hello@blueridgelawns.example',
+      address: { city: 'Asheville', state: 'NC', postalCode: '28801' },
+      leadHandling: {
+        mode: 'whatsapp',
+        whatsappNumber: '+1 (828) 555-0190',
+      },
+      serviceAreas: [{ id: 'asheville', name: 'Asheville', stateOrRegion: 'NC', isPrimary: true }],
+      about: {
+        story: 'Blue Ridge Lawns is an owner-operated landscaping crew serving Western North Carolina homes.',
+      },
+      structureMode: 'multi-page',
+      enabledPages: ['home', 'about', 'services', 'contact', 'estimate'],
+      generateServiceDetailPages: true,
+    });
+
+    const check = validateLandscapingClientConfig(generated);
+    assert.equal(check.success, true);
+    assert.equal(generated.contact.leadHandling?.mode, 'whatsapp');
+    assert.equal(generated.website.structure?.mode, 'multi-page');
+    assert.deepEqual(generated.testimonials, []);
+    assert.deepEqual(generated.gallery, []);
+    assert.ok(generated.website.navigation.items.some((i) => i.href === '/services'));
+    assert.equal(generated.website.navigation.primaryCta?.href, '/estimate');
+
+    const extraHtml = renderToStaticMarkup(
+      <ThemeProvider theme={generated.branding}>
+        <LandscapingAboutSection
+          business={generated.business}
+          about={generated.website.sections.about}
+          trustSignals={generated.industryConfig.trustSignals}
+          ctaHref="/estimate"
+        />
+        <LandscapingServicesSection
+          services={generated.services}
+          config={generated.industryConfig.services}
+          serviceDetailBasePath="/services"
+        />
+        <LandscapingServiceDetailSection
+          service={generated.services[0]!}
+          otherServices={generated.services.slice(1)}
+          serviceAreas={generated.serviceAreas}
+        />
+        <LandscapingContactSection
+          business={generated.business}
+          contact={generated.contact}
+          serviceAreas={generated.serviceAreas}
+        />
+        <LandscapingEstimateSection
+          contact={generated.contact}
+          conversion={generated.industryConfig.conversion}
+        />
+      </ThemeProvider>
+    );
+
+    assert.match(extraHtml, /About Blue Ridge Lawns/);
+    assert.match(extraHtml, /href="\/services\/lawn-maintenance"/);
+    assert.match(extraHtml, /Message on WhatsApp/);
+    assert.match(extraHtml, /Email Address <span[^>]*>\(Optional\)<\/span>/);
   });
 });

@@ -4,15 +4,18 @@ import {
   formatZodIssues,
   phoneSchema,
 } from '@halden-studio/config-schema';
-import type { LeadRoutingConfig, ValidationResult } from '@halden-studio/shared-types';
+import type {
+  LeadHandlingMode,
+  LeadRoutingConfig,
+  ValidationResult,
+} from '@halden-studio/shared-types';
 
 export const DEFAULT_LEAD_ENDPOINT = '/api/leads';
 
-export const leadSubmissionSchema = z.object({
+const baseLeadFields = {
   siteId: z.string().trim().min(1).max(80).optional(),
   name: z.string().trim().min(2, 'Please enter your name').max(120),
   phone: phoneSchema,
-  email: emailSchema,
   projectType: z.string().trim().min(2, 'Please select a service').max(120),
   propertySize: z.string().trim().min(2, 'Please select a property size').max(120),
   timeline: z.string().trim().max(120).optional(),
@@ -22,10 +25,21 @@ export const leadSubmissionSchema = z.object({
   projectNotes: z.string().trim().max(2000).optional(),
   turnstileToken: z.string().trim().max(2048).optional(),
   honeypot: z.string().max(240).optional(),
+};
+
+export const leadSubmissionSchema = z.object({
+  ...baseLeadFields,
+  email: emailSchema,
+});
+
+export const whatsappLeadSubmissionSchema = z.object({
+  ...baseLeadFields,
+  email: z.union([z.literal(''), emailSchema]).optional().transform((val) => (val ? val : undefined)),
 });
 
 export type LeadSubmission = z.output<typeof leadSubmissionSchema>;
 export type LeadSubmissionInput = z.input<typeof leadSubmissionSchema>;
+export type WhatsAppLeadSubmission = z.output<typeof whatsappLeadSubmissionSchema>;
 
 export interface LeadDispatchPayload {
   subject: string;
@@ -76,6 +90,93 @@ export function parseLeadSubmission(input: unknown): ValidationResult<LeadSubmis
     data: null,
     issues: formatZodIssues(result.error),
   };
+}
+
+export function parseLeadSubmissionForMode(
+  input: unknown,
+  mode: LeadHandlingMode = 'email'
+): ValidationResult<WhatsAppLeadSubmission> {
+  if (mode === 'whatsapp') {
+    const result = whatsappLeadSubmissionSchema.safeParse(input);
+    if (result.success) {
+      return {
+        success: true,
+        data: result.data,
+        issues: [],
+      };
+    }
+    return {
+      success: false,
+      data: null,
+      issues: formatZodIssues(result.error),
+    };
+  }
+
+  return parseLeadSubmission(input);
+}
+
+export function normalizeWhatsAppDigits(rawNumber: string): string {
+  const digits = rawNumber.replace(/\D/g, '');
+  if (digits.length < 7 || digits.length > 15) {
+    throw new Error('Configured WhatsApp phone number is invalid.');
+  }
+  return digits;
+}
+
+export function buildWhatsAppLeadMessage(options: {
+  businessName: string;
+  prefillIntro?: string;
+  lead: Omit<WhatsAppLeadSubmission, 'turnstileToken' | 'honeypot'>;
+}): string {
+  const { businessName, prefillIntro, lead } = options;
+  const intro =
+    prefillIntro?.trim() ||
+    `Hello ${businessName}, I would like to request a landscaping estimate:`;
+
+  const lines: string[] = [
+    intro,
+    '',
+    `Name: ${lead.name}`,
+    `Phone: ${lead.phone}`,
+  ];
+
+  if (lead.email) {
+    lines.push(`Email: ${lead.email}`);
+  }
+  lines.push(`Service: ${lead.projectType}`);
+  lines.push(`Property Size: ${lead.propertySize}`);
+  if (lead.propertyAddress) {
+    lines.push(`Location / Address: ${lead.propertyAddress}`);
+  }
+  if (lead.timeline) {
+    lines.push(`Target Timeline: ${lead.timeline}`);
+  }
+  if (lead.budgetRange) {
+    lines.push(`Estimated Budget: ${lead.budgetRange}`);
+  }
+  if (lead.projectNotes) {
+    lines.push(`Project Notes: ${lead.projectNotes}`);
+  }
+
+  return lines.join('\n');
+}
+
+export function buildWhatsAppLeadUrl(options: {
+  whatsappNumber?: string;
+  businessName: string;
+  prefillIntro?: string;
+  lead: Omit<WhatsAppLeadSubmission, 'turnstileToken' | 'honeypot'>;
+}): string {
+  if (!options.whatsappNumber) {
+    throw new Error('WhatsApp lead number is not configured for this client.');
+  }
+  const digits = normalizeWhatsAppDigits(options.whatsappNumber);
+  const message = buildWhatsAppLeadMessage({
+    businessName: options.businessName,
+    prefillIntro: options.prefillIntro,
+    lead: options.lead,
+  });
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
 }
 
 export function buildLeadDispatchPayload(

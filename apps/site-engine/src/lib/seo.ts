@@ -1,6 +1,7 @@
 import type { Metadata, MetadataRoute } from 'next';
 import { resolveLandscapingSeoTitle } from '@halden-studio/industries';
 import type { SupportedClientConfig } from './client-config';
+import { isMultiPageWebsite, resolveConfiguredSiteRoutes } from './pages';
 
 function normalizeBaseUrl(url: string): string {
   return url.replace(/\/+$/, '');
@@ -64,10 +65,82 @@ export function buildSiteMetadata(config: SupportedClientConfig): Metadata {
   };
 }
 
+export function buildPageMetadata(
+  config: SupportedClientConfig,
+  options: {
+    path: string;
+    title?: string;
+    description?: string;
+  }
+): Metadata {
+  const { seo, business, website } = config;
+  const baseUrl = normalizeBaseUrl(seo.canonicalBaseUrl);
+  const canonicalPath = options.path === '/' ? '/' : options.path;
+  const absoluteUrl =
+    canonicalPath === '/' ? baseUrl : `${baseUrl}${canonicalPath}`;
+  const resolvedTitle = resolveLandscapingSeoTitle(options.title, seo);
+  const description = options.description?.trim() || seo.defaultDescription;
+  const ogImage = seo.openGraphImage ?? business.logo;
+  const ogImages = ogImage
+    ? [
+        {
+          url: toAbsoluteUrl(baseUrl, ogImage.src),
+          alt: ogImage.alt,
+          width: ogImage.width,
+          height: ogImage.height,
+        },
+      ]
+    : undefined;
+
+  return {
+    title: options.title ? { absolute: resolvedTitle } : resolvedTitle,
+    description,
+    alternates: {
+      canonical: canonicalPath,
+    },
+    openGraph: {
+      type: 'website',
+      locale: website.locale.replace('-', '_'),
+      url: absoluteUrl,
+      siteName: business.displayName,
+      title: resolvedTitle,
+      description,
+      images: ogImages,
+    },
+    twitter: {
+      card: seo.openGraphImage ? 'summary_large_image' : 'summary',
+      title: resolvedTitle,
+      description,
+      images: ogImages?.map((img) => img.url),
+    },
+  };
+}
+
 export function buildSitemapEntries(
   config: SupportedClientConfig
 ): MetadataRoute.Sitemap {
   const baseUrl = normalizeBaseUrl(config.seo.canonicalBaseUrl);
+
+  if (isMultiPageWebsite(config)) {
+    const routes = resolveConfiguredSiteRoutes(config);
+    const seen = new Set<string>();
+    const entries: MetadataRoute.Sitemap = [];
+
+    for (const route of routes) {
+      if (seen.has(route.path)) {
+        continue;
+      }
+      seen.add(route.path);
+      entries.push({
+        url: route.path === '/' ? baseUrl : `${baseUrl}${route.path}`,
+        changeFrequency: route.path === '/' ? 'weekly' : 'monthly',
+        priority: route.path === '/' ? 1 : route.kind === 'service-detail' ? 0.7 : 0.8,
+      });
+    }
+
+    return entries;
+  }
+
   const seenPaths = new Set<string>(['/']);
 
   for (const item of config.website.navigation.items) {

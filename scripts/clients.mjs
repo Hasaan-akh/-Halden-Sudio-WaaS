@@ -102,6 +102,12 @@ function collectLocalAssetRefs(config) {
   checkAsset(config.seo?.openGraphImage, 'seo.openGraphImage.src');
   checkAsset(config.website?.sections?.hero?.backgroundImage, 'website.sections.hero.backgroundImage.src');
 
+  if (Array.isArray(config.website?.sections?.about?.teamPhotos)) {
+    config.website.sections.about.teamPhotos.forEach((photo, index) => {
+      checkAsset(photo, `website.sections.about.teamPhotos[${index}].src`);
+    });
+  }
+
   if (Array.isArray(config.services)) {
     config.services.forEach((service, index) => {
       checkAsset(service.image, `services[${index}].image.src`);

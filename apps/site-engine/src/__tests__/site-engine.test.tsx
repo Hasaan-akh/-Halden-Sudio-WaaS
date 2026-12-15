@@ -5,8 +5,10 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { loadClientConfig, resolveClientId } from '../lib/client-config';
+import { generateLandscapingClientConfig } from '@halden-studio/industries';
 import {
   buildLocalBusinessJsonLd,
+  buildPageMetadata,
   buildRobotsConfig,
   buildSiteMetadata,
   buildSitemapEntries,
@@ -14,8 +16,15 @@ import {
 } from '../lib/seo';
 import {
   buildLeadDispatchPayload,
+  buildWhatsAppLeadUrl,
   parseLeadSubmission,
+  parseLeadSubmissionForMode,
 } from '../lib/lead-capture';
+import {
+  resolveConfiguredSiteRoutes,
+  resolveMultiPageStaticParams,
+  resolveSiteRouteBySlug,
+} from '../lib/pages';
 import { onRequestPost } from '../../functions/api/leads';
 import { SiteShell } from '../components/shell/SiteShell';
 import {
@@ -507,5 +516,158 @@ describe('@halden-studio/site-engine', () => {
     } finally {
       globalThis.fetch = originalFetch;
     }
+  });
+
+  it('handles WhatsApp lead capture, optional email, safe configured WhatsApp URL encoding, and manual lead mode', () => {
+    const waValidation = parseLeadSubmissionForMode(
+      {
+        siteId: 'blue-ridge-lawns',
+        name: 'Taylor Brooks',
+        phone: '(828) 555-0144',
+        email: '',
+        projectType: 'Lawn Care & Mowing',
+        propertySize: 'Standard Lot (Under 1/4 Acre)',
+        propertyAddress: '28801',
+        projectNotes: 'Front & backyard weekly cut + edging?',
+      },
+      'whatsapp'
+    );
+    assert.equal(waValidation.success, true);
+    if (!waValidation.success) assert.fail('Expected WhatsApp lead without email to pass');
+    assert.equal(waValidation.data.email, undefined);
+
+    const emailValidation = parseLeadSubmissionForMode(
+      {
+        name: 'Taylor Brooks',
+        phone: '(828) 555-0144',
+        email: '',
+        projectType: 'Lawn Care & Mowing',
+        propertySize: 'Standard Lot (Under 1/4 Acre)',
+      },
+      'email'
+    );
+    assert.equal(emailValidation.success, false);
+
+    const waUrl = buildWhatsAppLeadUrl({
+      whatsappNumber: '+1 (828) 555-0190',
+      businessName: 'Blue Ridge Lawns',
+      lead: waValidation.data,
+    });
+    assert.ok(waUrl.startsWith('https://wa.me/18285550190?text='));
+    const parsedUrl = new URL(waUrl);
+    const decodedText = parsedUrl.searchParams.get('text') ?? '';
+    assert.match(decodedText, /Blue Ridge Lawns/);
+    assert.match(decodedText, /Taylor Brooks/);
+    assert.match(decodedText, /Front & backyard weekly cut \+ edging\?/);
+
+    assert.throws(
+      () =>
+        buildWhatsAppLeadUrl({
+          whatsappNumber: undefined,
+          businessName: 'Blue Ridge Lawns',
+          lead: waValidation.data,
+        }),
+      /WhatsApp lead number is not configured/
+    );
+
+    const config = generateLandscapingClientConfig({
+      clientId: 'blue-ridge-lawns',
+      businessName: 'Blue Ridge Lawns',
+      description: 'Residential lawn care and outdoor maintenance in Asheville.',
+      primaryDomain: 'blueridgelawns.example',
+      phone: '(828) 555-0190',
+      email: 'hello@blueridgelawns.example',
+      address: { city: 'Asheville', state: 'NC', postalCode: '28801' },
+      leadHandling: {
+        mode: 'whatsapp',
+        whatsappNumber: '+1 (828) 555-0190',
+      },
+      serviceAreas: [{ id: 'asheville', name: 'Asheville', isPrimary: true }],
+    });
+
+    const { leadRouting: _lr, ...publicContact } = config.contact;
+    const waHtml = renderToStaticMarkup(
+      <LeadEstimateSectionClient
+        siteId={config.business.id}
+        businessName={config.business.displayName}
+        contact={publicContact}
+        conversion={config.industryConfig.conversion}
+      />
+    );
+    assert.match(waHtml, /Prepare WhatsApp Message/);
+    assert.match(waHtml, /https:\/\/wa\.me\/18285550190/);
+    assert.match(waHtml, /\(Optional\)/);
+
+    const manualHtml = renderToStaticMarkup(
+      <LeadEstimateSectionClient
+        siteId={config.business.id}
+        businessName={config.business.displayName}
+        contact={{
+          ...publicContact,
+          leadHandling: {
+            mode: 'manual',
+            manualInstructions: 'Call our dispatch line directly between 8 AM and 5 PM.',
+          },
+        }}
+        conversion={config.industryConfig.conversion}
+      />
+    );
+    assert.match(manualHtml, /Direct Estimate Scheduling/);
+    assert.match(manualHtml, /Call our dispatch line directly between 8 AM and 5 PM/);
+  });
+
+  it('resolves multi-page static routes, excludes disabled pages, and builds per-page metadata and sitemap', () => {
+    const multiConfig = generateLandscapingClientConfig({
+      clientId: 'summit-turf',
+      businessName: 'Summit Turf & Stone',
+      description: 'Lawn care, patios, and yard drainage across Knoxville, TN.',
+      primaryDomain: 'summitturf.example',
+      phone: '(865) 555-0133',
+      email: 'hello@summitturf.example',
+      address: { city: 'Knoxville', state: 'TN', postalCode: '37902' },
+      leadHandling: {
+        mode: 'both',
+        whatsappNumber: '+1 (865) 555-0133',
+      },
+      serviceAreas: [{ id: 'knoxville', name: 'Knoxville', stateOrRegion: 'TN', isPrimary: true }],
+      about: {
+        story: 'Summit Turf & Stone has served Greater Knoxville homeowners with reliable crews since 2018.',
+      },
+      structureMode: 'multi-page',
+      enabledPages: ['home', 'about', 'services', 'contact', 'estimate'],
+      generateServiceDetailPages: true,
+    });
+
+    const routes = resolveConfiguredSiteRoutes(multiConfig);
+    const routePaths = routes.map((r) => r.path);
+    assert.ok(routePaths.includes('/'));
+    assert.ok(routePaths.includes('/about'));
+    assert.ok(routePaths.includes('/services'));
+    assert.ok(routePaths.includes('/contact'));
+    assert.ok(routePaths.includes('/estimate'));
+    assert.ok(routePaths.includes('/services/lawn-maintenance'));
+    assert.equal(routePaths.includes('/projects'), false);
+    assert.equal(routePaths.includes('/reviews'), false);
+
+    const staticParams = resolveMultiPageStaticParams(multiConfig);
+    assert.ok(staticParams.some((p) => p.slug.length === 0));
+    assert.ok(staticParams.some((p) => p.slug.join('/') === 'services/lawn-maintenance'));
+
+    const serviceRoute = resolveSiteRouteBySlug(multiConfig, ['services', 'lawn-maintenance']);
+    assert.equal(serviceRoute?.kind, 'service-detail');
+
+    const aboutMeta = buildPageMetadata(multiConfig, {
+      path: '/about',
+      title: 'About Summit Turf & Stone',
+      description: 'Our story and crew standards.',
+    });
+    assert.equal(aboutMeta.alternates?.canonical, '/about');
+
+    const sitemap = buildSitemapEntries(multiConfig);
+    const urls = sitemap.map((entry) => entry.url);
+    assert.ok(urls.includes('https://summitturf.example'));
+    assert.ok(urls.includes('https://summitturf.example/about'));
+    assert.ok(urls.includes('https://summitturf.example/services/lawn-maintenance'));
+    assert.equal(urls.includes('https://summitturf.example/projects'), false);
   });
 });

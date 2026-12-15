@@ -15,6 +15,7 @@ build/
 .wrangler/
 apps/site-engine/public/images/
 apps/site-engine/.halden-staged-assets.json
+.halden-portal-data/
 
 # TypeScript
 *.tsbuildinfo

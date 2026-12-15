@@ -43,8 +43,9 @@ function main() {
     );
     process.exit(1);
   } else {
+    runNode('scripts/pnpm-exec.mjs', ['--filter', '@halden-studio/portal', 'build']);
     console.log(
-      '[build] Shared packages built and all clients validated. Set HALDEN_CLIENT_ID=<id> (or run "npm run build:client -- <id>" / "npm run build:clients") to export a client site.'
+      '[build] Shared packages, all clients validated, and @halden-studio/portal built cleanly. Set HALDEN_CLIENT_ID=<id> (or run "npm run build:client -- <id>") to export a client site.'
     );
   }
 }

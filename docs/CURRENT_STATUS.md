@@ -1,7 +1,7 @@
 # Halden Studio — Current Status
 
-**Last Updated:** 2026-12-13  
-**Active Phase:** Phase 1 Complete (Blocks 1–8) — **Awaiting Approval for Phase 2 (Block 9)**
+**Last Updated:** 2026-12-15  
+**Active Phase:** Phase 1 + Internal Website Creation Dashboard (`apps/portal`) Complete
 
 ---
 
@@ -15,47 +15,45 @@
 - **Development Block 6 (US Landscaping Industry Module in `packages/industries`):** Completed
 - **Blocks 6.1–6.3 (Production Website Shell in `apps/site-engine`):** Completed
 - **Development Block 7 (Reference Client & Cloudflare Pages Readiness):** Completed
-- **Development Block 8 (Multi-Client Isolation & CI/CD):** Completed — **awaiting user review and approval**
-- **Phase 2 (Blocks 9–12: Client Portal, Database, Auth, Analytics, Additional Verticals):** Not started
+- **Development Block 8 (Multi-Client Isolation & CI/CD):** Completed
+- **Internal Website Creation Dashboard — Phase 1 (`apps/portal` + Multi-Page Engine + WhatsApp Lead Handling):** Completed — **verified locally**
+- **Phase 2 (Self-Service Client Portal Accounts, Analytics, Additional Verticals):** Not started
 
 ---
 
 ## Current Block
 
-**Development Block 8** completed the final Phase 1 engineering module: multi-client discovery & uniqueness validation (`listClientIds`, `validateAllClientConfigs`), per-client isolated static assets (`clients/<client-id>/public/`), strict explicit `HALDEN_CLIENT_ID` production build enforcement (failing safely with no silent default client), cross-platform CLI & root build scripts (`scripts/clients.mjs`, `scripts/build-root.mjs`, `scripts/pnpm-exec.mjs`), isolated build artifact directories (`dist/clients/<client-id>/`), GitHub Actions CI & manual deploy workflows (`.github/workflows/ci.yml`, `.github/workflows/deploy-client.yml`), a clearly marked non-production test fixture (`tests/fixtures/clients/cedar-creek-fixture/`), and comprehensive multi-client isolation & security tests.
+**Internal Website Creation Dashboard (Phase 1)** delivered the private administrator workspace (`apps/portal`) alongside single-page/multi-page `site-engine` exports, WhatsApp-default Phase 1 lead handling, guided onboarding & Zod config generation, tenant-isolated asset upload validation, Cloudflare R2/KV storage adapter, Desktop/Mobile live preview, package/billing tracking, and explicit-approval deployment gates.
 
 ---
 
 ## Completed Work
 
-- **Blocks 1–7 (Completed):** Governance docs, `pnpm@9.15.4` monorepo, `@halden-studio/shared-types`, `@halden-studio/config-schema`, `@halden-studio/core`, `@halden-studio/industries` (`us-landscaping`), production website shell (`SiteShell`, `SectionRenderer`, SEO/sitemap/robots/JSON-LD), reference client `oakridge-outdoor`, and Cloudflare Pages Functions + Turnstile + `LeadEmailAdapter` seam.
-- **Block 8 (Completed):**
-  - Moved `oakridge-outdoor` static assets into `clients/oakridge-outdoor/public/images/oakridge/` and implemented `apps/site-engine/scripts/client-assets.mjs` so each client build stages and exports only its own assets without touching shared `_headers`.
-  - Extended `apps/site-engine/src/lib/client-config.ts` with path confinement (`path.resolve` + trailing separator check), `directory === business.id === website.siteId` checks, `listClientIds()`, and `validateAllClientConfigs()` rejecting duplicate `business.id`, `website.siteId`, `primaryDomain`, industry mismatches, and stray non-directory files.
-  - Added cross-platform scripts (`scripts/clients.mjs`, `scripts/build-root.mjs`, `scripts/pnpm-exec.mjs`, `apps/site-engine/scripts/{build-site,dev-site}.mjs`) supporting `clients:list`, `clients:validate`, `client:validate`, `build:client`, `build:clients`, and Windows PowerShell compatibility.
-  - Enforced strict explicit `HALDEN_CLIENT_ID` in `apps/site-engine` builds and `build:client` (no silent fallback to a default client).
-  - Created non-production fixture `tests/fixtures/clients/cedar-creek-fixture/` and verified two independent isolated `next build` outputs (`dist/clients/oakridge-outdoor/` and `dist/clients/cedar-creek-fixture/`) with zero cross-client HTML, JS, SEO, asset, or secret leakage.
-  - Added GitHub Actions workflows: `.github/workflows/ci.yml` (PR & `main` quality, validation, and dual-client isolation checks) and `.github/workflows/deploy-client.yml` (manual `workflow_dispatch` only using GitHub Secrets).
-  - Updated `README.md`, `docs/*`, and `.env.example`.
+- **Blocks 1–8 (Completed):** Core framework, US Landscaping vertical, `oakridge-outdoor` reference site, multi-client isolation, Cloudflare Pages Functions, and GitHub Actions CI/CD.
+- **Internal Website Creation Dashboard — Phase 1 (Completed):**
+  - Extended `@halden-studio/shared-types` & `@halden-studio/config-schema` with `leadHandling` (`whatsapp | email | both | manual`), `website.structure` (`single-page | multi-page`, per-page config), `about` section, `ClientAdminMetadata`, and `ClientAssetRecord`.
+  - Added `LandscapingAboutSection`, `LandscapingContactSection`, `LandscapingServiceDetailSection`, WhatsApp/manual lead UI updates, and `generateLandscapingClientConfig` in `@halden-studio/industries`.
+  - Upgraded `apps/site-engine` to optional catch-all `[[...slug]]/page.tsx` supporting both single-page (`oakridge-outdoor` unchanged) and multi-page exports (`/about`, `/services/<id>`, `/projects`, `/reviews`, `/contact`, `/estimate`) with WhatsApp-first lead handling (`https://wa.me/...`).
+  - Built private `apps/portal` (port `3000`) with PBKDF2-SHA256 / HMAC-SHA256 auth + atomic first-run claim + same-origin CSRF guard, `LocalWorkspaceStorageAdapter` & `CloudflareR2KvStorageAdapter`, magic-byte + SVG XSS upload validation, Desktop (`1440px`) / Mobile (`390px`) multi-page preview, client onboarding wizard, package/payment manager, and explicit-approval Cloudflare deployment controls.
 
 ---
 
 ## Outstanding Work
 
 - **External / Operational Setup Outside Local Container:**
-  - Connect repository to GitHub Actions to run `ci.yml` on GitHub-hosted runners and configure `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` GitHub Secrets when ready to use `deploy-client.yml`.
-  - Live deployment to Cloudflare Pages (`wrangler pages deploy` or Git integration) and live Turnstile verification have **not** been executed in this container.
-  - Transactional email provider integration in `functions/api/leads.ts` (`PD-04` email provider `[OPEN]`) and domain provisioning workflow (`PD-05` `[PROPOSED]`) remain open.
-- **Phase 2 (Blocks 9–12 — Not Started):** Client Portal (`apps/portal`), database/auth (`PD-06`), analytics, and additional industry modules.
+  - Configure `HALDEN_ADMIN_PASSWORD` / `HALDEN_ADMIN_PASSWORD_HASH` (or claim once on first boot) and Cloudflare R2 (`HALDEN_PORTAL_ASSETS`) + KV (`HALDEN_PORTAL_KV`) bindings when hosting `apps/portal` on Cloudflare.
+  - Configure `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` before triggering live deployments from `apps/portal` or `deploy-client.yml`.
+  - Transactional email API vendor (`PD-04` email provider `[OPEN]`) remains open if clients choose `email` or `both` automated delivery.
+- **Phase 2:** Self-service client accounts, analytics, and additional industry modules.
 
 ---
 
 ## Blockers & Notes
 
-- **No blockers** in local repository state. All Phase 1 acceptance checks pass.
+- **No blockers** in local repository state. All workspace lint, typecheck, unit/integration tests, Pages Functions compilation, portal build, single-page (`oakridge-outdoor`), and multi-page static exports pass.
 
 ---
 
 ## Exact Next Action
 
-**Awaiting user review and approval:** Review the Block 8 multi-client isolation, build scripts, GitHub Actions workflows, and Phase 1 acceptance verification, then approve transitioning to **Phase 2 (Block 9 — Database, Auth & Infrastructure Design)** or resolving open external decisions (`PD-04` email provider / `PD-05` provisioning).
+Configure portal environment variables / Cloudflare bindings for hosted deployment, or add new clients via the private Halden Studio dashboard on `/`.

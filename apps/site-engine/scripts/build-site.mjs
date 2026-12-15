@@ -40,21 +40,28 @@ function auditStaticExport(outDir, clientConfig) {
     throw new Error(`Static export missing index.html at "${indexPath}".`);
   }
 
-  const html = fs.readFileSync(indexPath, 'utf8');
   const forbiddenSecrets = [
     'TURNSTILE_SECRET_KEY',
     'HALDEN_LEAD_RECIPIENT_EMAIL',
     'HALDEN_LEAD_WEBHOOK_URL',
+    'HALDEN_ADMIN_PASSWORD',
+    'HALDEN_SESSION_SECRET',
+    'CLOUDFLARE_API_TOKEN',
     'readFileSync',
     'node:fs',
   ];
 
+  const publicEmail = clientConfig?.contact?.email?.toLowerCase();
   const leadRouting = clientConfig?.contact?.leadRouting;
-  if (leadRouting?.recipientEmail) {
+  if (leadRouting?.recipientEmail && leadRouting.recipientEmail.toLowerCase() !== publicEmail) {
     forbiddenSecrets.push(leadRouting.recipientEmail);
   }
   if (Array.isArray(leadRouting?.ccEmails)) {
-    forbiddenSecrets.push(...leadRouting.ccEmails);
+    for (const cc of leadRouting.ccEmails) {
+      if (cc && cc.toLowerCase() !== publicEmail) {
+        forbiddenSecrets.push(cc);
+      }
+    }
   }
   if (leadRouting?.subjectPrefix) {
     forbiddenSecrets.push(leadRouting.subjectPrefix);
@@ -63,21 +70,19 @@ function auditStaticExport(outDir, clientConfig) {
     forbiddenSecrets.push(leadRouting.webhookUrl);
   }
 
-  const filesToScan = [indexPath];
-  const chunksDir = path.join(outDir, '_next', 'static', 'chunks');
-  if (fs.existsSync(chunksDir)) {
-    const walk = (dir) => {
-      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-        const full = path.join(dir, entry.name);
-        if (entry.isDirectory()) {
-          walk(full);
-        } else if (entry.isFile() && entry.name.endsWith('.js')) {
-          filesToScan.push(full);
-        }
+  const filesToScan = [];
+  const walkAll = (dir) => {
+    if (!fs.existsSync(dir)) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walkAll(full);
+      } else if (entry.isFile() && (entry.name.endsWith('.html') || entry.name.endsWith('.js'))) {
+        filesToScan.push(full);
       }
-    };
-    walk(chunksDir);
-  }
+    }
+  };
+  walkAll(outDir);
 
   for (const file of filesToScan) {
     const content = fs.readFileSync(file, 'utf8');

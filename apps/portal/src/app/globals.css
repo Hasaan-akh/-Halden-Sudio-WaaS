@@ -1,0 +1,23 @@
+@import "tailwindcss";
+@import "@halden-studio/core/styles.css";
+@source "../../../../packages/core/src";
+@source "../../../../packages/industries/src";
+
+:root {
+  --portal-bg: #f6f7f5;
+  --portal-surface: #ffffff;
+  --portal-border: #e4e7ec;
+  --portal-ink: #14171a;
+  --portal-muted: #525c68;
+  --portal-accent: #1b4332;
+  --portal-accent-hover: #143326;
+}
+
+body {
+  background-color: var(--portal-bg);
+  color: var(--portal-ink);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

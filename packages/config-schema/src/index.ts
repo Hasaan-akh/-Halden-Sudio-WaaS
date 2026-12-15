@@ -14,11 +14,20 @@ export {
 } from './primitives.js';
 
 export {
+  aboutSectionSchema,
   addressInfoSchema,
   brandingThemeSchema,
   businessInfoSchema,
+  clientAdminMetadataSchema,
+  clientAssetCategorySchema,
+  clientAssetRecordSchema,
+  clientDeploymentStatusSchema,
+  clientPackageTierSchema,
+  clientPaymentStatusSchema,
   contactInfoSchema,
   galleryAssetSchema,
+  leadHandlingModeSchema,
+  leadHandlingSchema,
   leadRoutingSchema,
   seoConfigSchema,
   serviceAreaSchema,
@@ -26,6 +35,10 @@ export {
   socialLinkSchema,
   testimonialItemSchema,
   websiteConfigSchema,
+  websitePageConfigSchema,
+  websitePageKeySchema,
+  websiteStructureModeSchema,
+  websiteStructureSchema,
 } from './sections.js';
 
 export {

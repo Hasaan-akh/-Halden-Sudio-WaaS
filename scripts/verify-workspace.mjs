@@ -7,6 +7,7 @@ const ts = require('typescript');
 
 const packageFiles = [
   'package.json',
+  'apps/portal/package.json',
   'apps/site-engine/package.json',
   'packages/core/package.json',
   'packages/industries/package.json',
@@ -24,6 +25,7 @@ for (const file of packageFiles) {
 const tsconfigFiles = [
   'tsconfig.base.json',
   'functions/tsconfig.json',
+  'apps/portal/tsconfig.json',
   'apps/site-engine/tsconfig.json',
   'packages/core/tsconfig.json',
   'packages/industries/tsconfig.json',

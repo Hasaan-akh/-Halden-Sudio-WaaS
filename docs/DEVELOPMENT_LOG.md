@@ -211,4 +211,22 @@ Chronological log of completed development blocks. Update this file at the end o
   - `HALDEN_CLIENT_ID=oakridge-outdoor npm run build` & `HALDEN_CLIENTS_DIR=tests/fixtures/clients HALDEN_CLIENT_ID=cedar-creek-fixture npm run build:client` & `npm run build:clients` → built isolated exports in `dist/clients/oakridge-outdoor/` and `dist/clients/cedar-creek-fixture/`; verified zero cross-client HTML, JS, asset, SEO, or secret leakage
 - **GitHub Commit:** `pending (managed via AI Studio GitHub sync)`
 
+### Internal Website Creation Dashboard — Phase 1 (`apps/portal`, Multi-Page Engine & WhatsApp Lead Capture)
+- **Date:** 2026-12-15
+- **Status:** Completed / Verified (Local Build, Full Workspace Tests, Single-Page Regression & Multi-Page E2E Static Export Verified)
+- **Summary:** Built the private Halden Studio internal website creation dashboard (`apps/portal`) with PBKDF2-SHA256/HMAC-SHA256 admin auth + atomic first-run claim + CSRF protection, LocalWorkspace & Cloudflare R2/KV storage adapters, tenant-isolated asset upload validation (magic bytes + 2 MB limit + SVG XSS rejection), guided US landscaping onboarding & config generation, Desktop/Mobile live preview (`/preview/[clientId]/[[...slug]]`), multi-page `site-engine` static export (`[[...slug]]/page.tsx`), WhatsApp-default Phase 1 lead handling, package/billing tracking, and explicit admin approval gating before Cloudflare Pages deployment.
+- **Files Changed:**
+  - `packages/shared-types/src/client.ts`, `packages/config-schema/src/{sections,index}.ts`, `packages/config-schema/src/__tests__/client-config.test.ts` — added `leadHandling`, `website.structure` (`single-page | multi-page`), `about` section, `ClientAdminMetadata`, and `ClientAssetRecord` schemas
+  - `packages/industries/src/landscaping/{generator,index}.ts`, `packages/industries/src/landscaping/components/{LandscapingAboutSection,LandscapingContactSection,LandscapingServiceDetailSection,LandscapingServicesSection,LandscapingEstimateSection,index}.ts`, `packages/industries/src/__tests__/landscaping.test.tsx` — guided config generator, About/Contact/Service-Detail components, and WhatsApp/manual lead UI updates
+  - `apps/site-engine/src/app/[[...slug]]/page.tsx`, `apps/site-engine/src/lib/{pages,seo,lead-capture}.ts`, `apps/site-engine/src/components/sections/{SectionRenderer,LeadEstimateSectionClient}.tsx`, `apps/site-engine/scripts/build-site.mjs`, `apps/site-engine/src/__tests__/site-engine.test.tsx` — unified single-page & multi-page static export, WhatsApp lead workflow (`https://wa.me/...`), optional email validation, and audit updates
+  - `apps/portal/*` — complete Next.js 15 private administrator dashboard, auth/storage/deployer/preview libraries, `/api/admin/*` + `/api/assets/*` routes, live preview routes, `wrangler.toml`, cross-platform `scripts/build-portal.mjs`, and `src/__tests__/portal.test.ts`
+  - `package.json`, `scripts/{build-root,verify-workspace,clients}.mjs`, `.env.example`, `.gitignore`, `README.md`, `docs/*` — root workspace wiring, env docs, and updated architecture/decisions/status docs
+- **Tests & Verification:**
+  - `npm run validate:workspaces`, `npm run lint`, `npm run typecheck`, `npm run functions:verify` → all passed across 7 workspace projects + `functions/tsconfig.json` + Cloudflare Worker bundle (`162943 bytes`)
+  - `npm test` → passed across all 5 packages (`core`, `config-schema`, `industries`, `site-engine`, `portal`)
+  - `npm run build` → built shared packages, validated clients, and built `@halden-studio/portal` cleanly
+  - `HALDEN_CLIENT_ID=oakridge-outdoor npm run build` → regression-verified single-page static export (`dist/clients/oakridge-outdoor/`)
+  - Isolated temporary multi-page client E2E export → verified `index.html`, `about.html`, `services.html`, `services/weekly-lawn-care.html`, `contact.html`, `estimate.html`, `sitemap.xml`, `robots.txt` generated while disabled pages were excluded
+- **GitHub Commit:** `pending (managed via AI Studio GitHub sync)`
+
 

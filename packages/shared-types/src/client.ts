@@ -65,6 +65,69 @@ export interface SocialLink {
 }
 
 /**
+ * Website structure mode (single-page vs multi-page static export).
+ */
+export type WebsiteStructureMode = 'single-page' | 'multi-page';
+
+/**
+ * Supported multi-page route keys for local service websites.
+ */
+export type WebsitePageKey =
+  | 'home'
+  | 'about'
+  | 'services'
+  | 'projects'
+  | 'reviews'
+  | 'contact'
+  | 'estimate';
+
+/**
+ * Per-page configuration used when website structure is multi-page.
+ */
+export interface WebsitePageConfig {
+  key: WebsitePageKey;
+  path: string;
+  navLabel: string;
+  title: string;
+  description?: string;
+  enabled: boolean;
+}
+
+/**
+ * Website structure configuration controlling single-page vs multi-page output.
+ */
+export interface WebsiteStructureConfig {
+  mode: WebsiteStructureMode;
+  pages: WebsitePageConfig[];
+  generateServiceDetailPages: boolean;
+}
+
+/**
+ * Lead capture delivery mode configured for a client website.
+ */
+export type LeadHandlingMode = 'whatsapp' | 'email' | 'both' | 'manual';
+
+/**
+ * Client-configured lead handling preferences.
+ */
+export interface LeadHandlingConfig {
+  mode: LeadHandlingMode;
+  whatsappNumber?: string;
+  whatsappPrefillIntro?: string;
+  manualInstructions?: string;
+}
+
+/**
+ * Optional About / Company Story section & team photography configuration.
+ */
+export interface AboutSectionConfig {
+  heading: string;
+  story: string;
+  highlights?: string[];
+  teamPhotos?: ImageAsset[];
+}
+
+/**
  * Generic lead routing configuration for inquiry submissions.
  */
 export interface LeadRoutingConfig {
@@ -75,7 +138,7 @@ export interface LeadRoutingConfig {
 }
 
 /**
- * Business contact channels, hours, and lead routing.
+ * Business contact channels, hours, lead handling, and lead routing.
  */
 export interface ContactInfo {
   phone: string;
@@ -83,6 +146,7 @@ export interface ContactInfo {
   address?: AddressInfo;
   hours: BusinessHoursEntry[];
   socialLinks?: SocialLink[];
+  leadHandling?: LeadHandlingConfig;
   leadRouting: LeadRoutingConfig;
 }
 
@@ -159,13 +223,14 @@ export interface SeoConfig {
 }
 
 /**
- * Website-level routing, navigation, section toggles, and feature flags.
+ * Website-level routing, navigation, structure, section toggles, and feature flags.
  */
 export interface WebsiteConfig {
   siteId: Slug;
   primaryDomain: string;
   additionalDomains?: string[];
   locale: string;
+  structure?: WebsiteStructureConfig;
   navigation: {
     items: NavigationItem[];
     primaryCta?: ActionLink;
@@ -178,6 +243,7 @@ export interface WebsiteConfig {
       secondaryCta?: ActionLink;
       backgroundImage?: ImageAsset;
     };
+    about?: AboutSectionConfig;
     enabledSections: string[];
   };
   footer: {
@@ -211,3 +277,63 @@ export interface ClientConfig<
   website: WebsiteConfig;
   industryConfig?: TIndustryConfig;
 }
+
+/**
+ * Halden Studio internal admin package tier.
+ */
+export type ClientPackageTier = 'starter' | 'growth' | 'pro';
+
+/**
+ * Halden Studio internal admin payment status.
+ */
+export type ClientPaymentStatus = 'pending' | 'paid' | 'overdue' | 'paused';
+
+/**
+ * Deployment status recorded by the admin dashboard.
+ */
+export type ClientDeploymentStatus = 'draft' | 'built' | 'deployed' | 'failed';
+
+/**
+ * Tenant-isolated uploaded asset descriptor stored by the admin portal.
+ */
+export type ClientAssetCategory =
+  | 'logo'
+  | 'hero'
+  | 'service'
+  | 'gallery'
+  | 'team'
+  | 'og'
+  | 'other';
+
+export interface ClientAssetRecord {
+  id: string;
+  clientId: Slug;
+  category: ClientAssetCategory;
+  filename: string;
+  contentType: string;
+  sizeBytes: number;
+  storageKey: string;
+  publicUrl: string;
+  uploadedAt: string;
+}
+
+/**
+ * Private Halden Studio admin metadata (never serialized into public static site bundles).
+ */
+export interface ClientAdminMetadata {
+  clientId: Slug;
+  packageTier: ClientPackageTier;
+  paymentStatus: ClientPaymentStatus;
+  paymentNotes?: string;
+  deploymentStatus: ClientDeploymentStatus;
+  cloudflareProjectName?: string;
+  lastBuildAt?: string;
+  lastBuildOutputDir?: string;
+  lastDeployAt?: string;
+  lastDeployUrl?: string;
+  lastDeployLog?: string;
+  lastError?: string;
+  updatedAt: string;
+  createdAt: string;
+}
+

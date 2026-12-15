@@ -16,8 +16,13 @@ export interface LandscapingEstimateSectionProps {
   formAction?: string;
   formMethod?: 'post' | 'get';
   onSubmit?: FormEventHandler<HTMLFormElement>;
+  formHeaderSlot?: ReactNode;
   formFooterSlot?: ReactNode;
   isSubmitting?: boolean;
+  requireEmail?: boolean;
+  submitLabel?: string;
+  submitHelperText?: string;
+  hideForm?: boolean;
   className?: string;
 }
 
@@ -37,11 +42,22 @@ export function LandscapingEstimateSection({
   formAction,
   formMethod = 'post',
   onSubmit,
+  formHeaderSlot,
   formFooterSlot,
   isSubmitting = false,
+  requireEmail,
+  submitLabel,
+  submitHelperText,
+  hideForm = false,
   className,
 }: LandscapingEstimateSectionProps) {
   const { estimateFormConfig } = conversion;
+  const leadMode = contact.leadHandling?.mode ?? 'email';
+  const emailIsRequired =
+    requireEmail !== undefined ? requireEmail : leadMode !== 'whatsapp' && leadMode !== 'manual';
+  const whatsappDigits = contact.leadHandling?.whatsappNumber?.replace(/\D/g, '');
+  const showWhatsAppInfo =
+    Boolean(whatsappDigits) && (leadMode === 'whatsapp' || leadMode === 'both');
 
   return (
     <Section id={id} spacing="lg" surface="surface" className={className}>
@@ -69,6 +85,22 @@ export function LandscapingEstimateSection({
                   {contact.phone}
                 </Link>
               </div>
+
+              {showWhatsAppInfo && whatsappDigits ? (
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-brand-muted">
+                    WhatsApp Estimates
+                  </p>
+                  <Link
+                    href={`https://wa.me/${whatsappDigits}`}
+                    external
+                    variant="default"
+                    className="mt-1 inline-block text-sm font-semibold"
+                  >
+                    {contact.leadHandling?.whatsappNumber}
+                  </Link>
+                </div>
+              ) : null}
 
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-brand-muted">
@@ -129,235 +161,273 @@ export function LandscapingEstimateSection({
             </div>
           </div>
 
-          {/* Configurable Estimate Request Form */}
+          {/* Configurable Estimate Request Form or Manual Contact Guidance */}
           <div className="lg:col-span-7">
-            <form
-              action={formAction}
-              method={formAction ? formMethod : undefined}
-              onSubmit={onSubmit}
-              className="rounded-surface border border-brand-border bg-brand-background p-6 shadow-token-sm sm:p-8"
-            >
-              <div className="hidden" aria-hidden="true">
-                <label htmlFor="hs-estimate-company-website">Company Website</label>
-                <input
-                  id="hs-estimate-company-website"
-                  name="companyWebsite"
-                  type="text"
-                  tabIndex={-1}
-                  autoComplete="off"
-                />
-              </div>
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="hs-estimate-name"
-                    className="block text-sm font-medium text-brand-text"
-                  >
-                    Full Name
-                  </label>
-                  <input
-                    id="hs-estimate-name"
-                    name="name"
-                    type="text"
-                    required
-                    autoComplete="name"
-                    className="mt-1.5 w-full rounded-control border border-brand-border bg-brand-surface px-3.5 py-2.5 text-sm text-brand-text focus:border-brand-accent focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="hs-estimate-phone"
-                    className="block text-sm font-medium text-brand-text"
-                  >
-                    Phone Number
-                  </label>
-                  <input
-                    id="hs-estimate-phone"
-                    name="phone"
-                    type="tel"
-                    required
-                    autoComplete="tel"
-                    className="mt-1.5 w-full rounded-control border border-brand-border bg-brand-surface px-3.5 py-2.5 text-sm text-brand-text focus:border-brand-accent focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="hs-estimate-email"
-                    className="block text-sm font-medium text-brand-text"
-                  >
-                    Email Address
-                  </label>
-                  <input
-                    id="hs-estimate-email"
-                    name="email"
-                    type="email"
-                    required
-                    autoComplete="email"
-                    className="mt-1.5 w-full rounded-control border border-brand-border bg-brand-surface px-3.5 py-2.5 text-sm text-brand-text focus:border-brand-accent focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="hs-estimate-project-type"
-                    className="block text-sm font-medium text-brand-text"
-                  >
-                    Service Needed
-                  </label>
-                  <select
-                    id="hs-estimate-project-type"
-                    name="projectType"
-                    required
-                    className="mt-1.5 w-full rounded-control border border-brand-border bg-brand-surface px-3.5 py-2.5 text-sm text-brand-text focus:border-brand-accent focus:outline-none"
-                  >
-                    {estimateFormConfig.projectTypeOptions.map((option) => (
-                      <option key={option} value={option}>
-                        {option}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="hs-estimate-property-size"
-                    className="block text-sm font-medium text-brand-text"
-                  >
-                    Estimated Property Size
-                  </label>
-                  <select
-                    id="hs-estimate-property-size"
-                    name="propertySize"
-                    required
-                    className="mt-1.5 w-full rounded-control border border-brand-border bg-brand-surface px-3.5 py-2.5 text-sm text-brand-text focus:border-brand-accent focus:outline-none"
-                  >
-                    {estimateFormConfig.propertySizeOptions.map((option) => (
-                      <option key={option} value={option}>
-                        {option}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {estimateFormConfig.timelineOptions.length > 0 ? (
-                  <div>
-                    <label
-                      htmlFor="hs-estimate-timeline"
-                      className="block text-sm font-medium text-brand-text"
-                    >
-                      Target Timeline
-                    </label>
-                    <select
-                      id="hs-estimate-timeline"
-                      name="timeline"
-                      className="mt-1.5 w-full rounded-control border border-brand-border bg-brand-surface px-3.5 py-2.5 text-sm text-brand-text focus:border-brand-accent focus:outline-none"
-                    >
-                      {estimateFormConfig.timelineOptions.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                ) : null}
-
-                {estimateFormConfig.budgetRangeOptions.length > 0 ? (
-                  <div>
-                    <label
-                      htmlFor="hs-estimate-budget"
-                      className="block text-sm font-medium text-brand-text"
-                    >
-                      Estimated Budget
-                    </label>
-                    <select
-                      id="hs-estimate-budget"
-                      name="budgetRange"
-                      className="mt-1.5 w-full rounded-control border border-brand-border bg-brand-surface px-3.5 py-2.5 text-sm text-brand-text focus:border-brand-accent focus:outline-none"
-                    >
-                      {estimateFormConfig.budgetRangeOptions.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                ) : null}
-
-                {estimateFormConfig.showPreferredContactMethod ? (
-                  <div>
-                    <label
-                      htmlFor="hs-estimate-contact-method"
-                      className="block text-sm font-medium text-brand-text"
-                    >
-                      Preferred Contact Method
-                    </label>
-                    <select
-                      id="hs-estimate-contact-method"
-                      name="preferredContactMethod"
-                      className="mt-1.5 w-full rounded-control border border-brand-border bg-brand-surface px-3.5 py-2.5 text-sm text-brand-text focus:border-brand-accent focus:outline-none"
-                    >
-                      {conversion.preferredContactMethods.map((method) => (
-                        <option key={method} value={method}>
-                          {CONTACT_METHOD_LABELS[method]}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                ) : null}
-
-                <div className="sm:col-span-2">
-                  <label
-                    htmlFor="hs-estimate-address"
-                    className="block text-sm font-medium text-brand-text"
-                  >
-                    Property Address / ZIP Code
-                  </label>
-                  <input
-                    id="hs-estimate-address"
-                    name="propertyAddress"
-                    type="text"
-                    required={estimateFormConfig.requireAddress}
-                    autoComplete="street-address"
-                    className="mt-1.5 w-full rounded-control border border-brand-border bg-brand-surface px-3.5 py-2.5 text-sm text-brand-text focus:border-brand-accent focus:outline-none"
-                  />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label
-                    htmlFor="hs-estimate-details"
-                    className="block text-sm font-medium text-brand-text"
-                  >
-                    Project Notes
-                  </label>
-                  <textarea
-                    id="hs-estimate-details"
-                    name="projectNotes"
-                    rows={4}
-                    className="mt-1.5 w-full rounded-control border border-brand-border bg-brand-surface px-3.5 py-2.5 text-sm text-brand-text focus:border-brand-accent focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              {formFooterSlot ? <div className="mt-5">{formFooterSlot}</div> : null}
-
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  disabled={isSubmitting}
-                  aria-busy={isSubmitting || undefined}
-                >
-                  {isSubmitting ? 'Submitting...' : conversion.estimateCtaLabel}
-                </Button>
-                <p className="text-xs text-brand-muted">
-                  Your estimate request goes directly to our local team.
+            {hideForm ? (
+              <div className="rounded-surface border border-brand-border bg-brand-background p-6 shadow-token-sm sm:p-8">
+                <Heading as="h3" size="lg">
+                  Direct Estimate Scheduling
+                </Heading>
+                <p className="mt-3 text-sm leading-[var(--hs-leading-normal)] text-brand-muted">
+                  {contact.leadHandling?.manualInstructions ??
+                    `Call ${contact.phone} or email ${contact.email} to request an on-site estimate directly with our team.`}
                 </p>
+                <div className="mt-6 flex flex-wrap gap-3">
+                  <Link
+                    href={`tel:${contact.phone.replace(/[^+\d]/g, '')}`}
+                    variant="button"
+                    buttonVariant="primary"
+                    buttonSize="md"
+                  >
+                    Call {contact.phone}
+                  </Link>
+                  <Link
+                    href={`mailto:${contact.email}`}
+                    variant="button"
+                    buttonVariant="outline"
+                    buttonSize="md"
+                  >
+                    Email {contact.email}
+                  </Link>
+                </div>
               </div>
-            </form>
+            ) : (
+              <form
+                action={formAction}
+                method={formAction ? formMethod : undefined}
+                onSubmit={onSubmit}
+                className="rounded-surface border border-brand-border bg-brand-background p-6 shadow-token-sm sm:p-8"
+              >
+                {formHeaderSlot ? <div className="mb-5">{formHeaderSlot}</div> : null}
+
+                <div className="hidden" aria-hidden="true">
+                  <label htmlFor="hs-estimate-company-website">Company Website</label>
+                  <input
+                    id="hs-estimate-company-website"
+                    name="companyWebsite"
+                    type="text"
+                    tabIndex={-1}
+                    autoComplete="off"
+                  />
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="hs-estimate-name"
+                      className="block text-sm font-medium text-brand-text"
+                    >
+                      Full Name
+                    </label>
+                    <input
+                      id="hs-estimate-name"
+                      name="name"
+                      type="text"
+                      required
+                      autoComplete="name"
+                      className="mt-1.5 w-full rounded-control border border-brand-border bg-brand-surface px-3.5 py-2.5 text-sm text-brand-text focus:border-brand-accent focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="hs-estimate-phone"
+                      className="block text-sm font-medium text-brand-text"
+                    >
+                      Phone Number
+                    </label>
+                    <input
+                      id="hs-estimate-phone"
+                      name="phone"
+                      type="tel"
+                      required
+                      autoComplete="tel"
+                      className="mt-1.5 w-full rounded-control border border-brand-border bg-brand-surface px-3.5 py-2.5 text-sm text-brand-text focus:border-brand-accent focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="hs-estimate-email"
+                      className="block text-sm font-medium text-brand-text"
+                    >
+                      Email Address{' '}
+                      {!emailIsRequired ? (
+                        <span className="text-xs font-normal text-brand-muted">(Optional)</span>
+                      ) : null}
+                    </label>
+                    <input
+                      id="hs-estimate-email"
+                      name="email"
+                      type="email"
+                      required={emailIsRequired}
+                      autoComplete="email"
+                      className="mt-1.5 w-full rounded-control border border-brand-border bg-brand-surface px-3.5 py-2.5 text-sm text-brand-text focus:border-brand-accent focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="hs-estimate-project-type"
+                      className="block text-sm font-medium text-brand-text"
+                    >
+                      Service Needed
+                    </label>
+                    <select
+                      id="hs-estimate-project-type"
+                      name="projectType"
+                      required
+                      className="mt-1.5 w-full rounded-control border border-brand-border bg-brand-surface px-3.5 py-2.5 text-sm text-brand-text focus:border-brand-accent focus:outline-none"
+                    >
+                      {estimateFormConfig.projectTypeOptions.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="hs-estimate-property-size"
+                      className="block text-sm font-medium text-brand-text"
+                    >
+                      Estimated Property Size
+                    </label>
+                    <select
+                      id="hs-estimate-property-size"
+                      name="propertySize"
+                      required
+                      className="mt-1.5 w-full rounded-control border border-brand-border bg-brand-surface px-3.5 py-2.5 text-sm text-brand-text focus:border-brand-accent focus:outline-none"
+                    >
+                      {estimateFormConfig.propertySizeOptions.map((option) => (
+                        <option key={option} value={option}>
+                          {option}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  {estimateFormConfig.timelineOptions.length > 0 ? (
+                    <div>
+                      <label
+                        htmlFor="hs-estimate-timeline"
+                        className="block text-sm font-medium text-brand-text"
+                      >
+                        Target Timeline
+                      </label>
+                      <select
+                        id="hs-estimate-timeline"
+                        name="timeline"
+                        className="mt-1.5 w-full rounded-control border border-brand-border bg-brand-surface px-3.5 py-2.5 text-sm text-brand-text focus:border-brand-accent focus:outline-none"
+                      >
+                        {estimateFormConfig.timelineOptions.map((option) => (
+                          <option key={option} value={option}>
+                            {option}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : null}
+
+                  {estimateFormConfig.budgetRangeOptions.length > 0 ? (
+                    <div>
+                      <label
+                        htmlFor="hs-estimate-budget"
+                        className="block text-sm font-medium text-brand-text"
+                      >
+                        Estimated Budget
+                      </label>
+                      <select
+                        id="hs-estimate-budget"
+                        name="budgetRange"
+                        className="mt-1.5 w-full rounded-control border border-brand-border bg-brand-surface px-3.5 py-2.5 text-sm text-brand-text focus:border-brand-accent focus:outline-none"
+                      >
+                        {estimateFormConfig.budgetRangeOptions.map((option) => (
+                          <option key={option} value={option}>
+                            {option}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : null}
+
+                  {estimateFormConfig.showPreferredContactMethod ? (
+                    <div>
+                      <label
+                        htmlFor="hs-estimate-contact-method"
+                        className="block text-sm font-medium text-brand-text"
+                      >
+                        Preferred Contact Method
+                      </label>
+                      <select
+                        id="hs-estimate-contact-method"
+                        name="preferredContactMethod"
+                        className="mt-1.5 w-full rounded-control border border-brand-border bg-brand-surface px-3.5 py-2.5 text-sm text-brand-text focus:border-brand-accent focus:outline-none"
+                      >
+                        {conversion.preferredContactMethods.map((method) => (
+                          <option key={method} value={method}>
+                            {CONTACT_METHOD_LABELS[method]}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : null}
+
+                  <div className="sm:col-span-2">
+                    <label
+                      htmlFor="hs-estimate-address"
+                      className="block text-sm font-medium text-brand-text"
+                    >
+                      Property Address / ZIP Code
+                    </label>
+                    <input
+                      id="hs-estimate-address"
+                      name="propertyAddress"
+                      type="text"
+                      required={estimateFormConfig.requireAddress}
+                      autoComplete="street-address"
+                      className="mt-1.5 w-full rounded-control border border-brand-border bg-brand-surface px-3.5 py-2.5 text-sm text-brand-text focus:border-brand-accent focus:outline-none"
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label
+                      htmlFor="hs-estimate-details"
+                      className="block text-sm font-medium text-brand-text"
+                    >
+                      Project Notes
+                    </label>
+                    <textarea
+                      id="hs-estimate-details"
+                      name="projectNotes"
+                      rows={4}
+                      className="mt-1.5 w-full rounded-control border border-brand-border bg-brand-surface px-3.5 py-2.5 text-sm text-brand-text focus:border-brand-accent focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {formFooterSlot ? <div className="mt-5">{formFooterSlot}</div> : null}
+
+                <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="lg"
+                    disabled={isSubmitting}
+                    aria-busy={isSubmitting || undefined}
+                  >
+                    {isSubmitting
+                      ? 'Preparing...'
+                      : (submitLabel ?? conversion.estimateCtaLabel)}
+                  </Button>
+                  <p className="text-xs text-brand-muted">
+                    {submitHelperText ??
+                      'Your estimate request goes directly to our local team.'}
+                  </p>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       </Container>

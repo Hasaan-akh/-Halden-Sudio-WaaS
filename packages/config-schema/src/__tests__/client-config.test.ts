@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { z } from 'zod';
-import type { ClientConfig } from '@halden-studio/shared-types';
+import type { ClientConfig, WebsitePageConfig } from '@halden-studio/shared-types';
 import {
   commonClientConfigSchema,
   createIndustryClientConfigSchema,
@@ -330,5 +330,70 @@ describe('@halden-studio/config-schema', () => {
     };
     const invalidRes = plumbingClientSchema.safeParse(wrongIndustry);
     assert.equal(invalidRes.success, false);
+  });
+
+  it('validates leadHandling WhatsApp requirements and multi-page structure uniqueness', () => {
+    const whatsappMissingPhone = createValidBaseConfig();
+    whatsappMissingPhone.contact = {
+      ...whatsappMissingPhone.contact,
+      leadHandling: { mode: 'whatsapp' },
+    } as typeof whatsappMissingPhone.contact & { leadHandling: unknown };
+
+    const missingWaRes = validateClientConfig(whatsappMissingPhone);
+    assert.equal(missingWaRes.success, false);
+    if (!missingWaRes.success) {
+      assert.ok(
+        missingWaRes.issues.some((i) => i.path === 'contact.leadHandling.whatsappNumber')
+      );
+    }
+
+    const validWhatsappAndMultiPage = createValidBaseConfig();
+    const withStructure = {
+      ...validWhatsappAndMultiPage,
+      contact: {
+        ...validWhatsappAndMultiPage.contact,
+        leadHandling: {
+          mode: 'whatsapp' as const,
+          whatsappNumber: '+1 (512) 555-0199',
+          whatsappPrefillIntro: 'Estimate request from Northstar website:',
+        },
+      },
+      website: {
+        ...validWhatsappAndMultiPage.website,
+        structure: {
+          mode: 'multi-page' as const,
+          generateServiceDetailPages: true,
+          pages: [
+            {
+              key: 'home',
+              path: '/',
+              navLabel: 'Home',
+              title: 'Home',
+              enabled: true,
+            },
+            {
+              key: 'services',
+              path: '/services',
+              navLabel: 'Services',
+              title: 'Services',
+              enabled: true,
+            },
+          ] as WebsitePageConfig[],
+        },
+      },
+    };
+    const okRes = validateClientConfig(withStructure);
+    assert.equal(okRes.success, true);
+
+    const dupPaths = structuredClone(withStructure);
+    dupPaths.website.structure.pages.push({
+      key: 'about' as const,
+      path: '/services',
+      navLabel: 'About',
+      title: 'About',
+      enabled: true,
+    });
+    const dupRes = validateClientConfig(dupPaths);
+    assert.equal(dupRes.success, false);
   });
 });
