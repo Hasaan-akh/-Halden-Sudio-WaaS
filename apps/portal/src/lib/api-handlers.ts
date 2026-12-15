@@ -24,6 +24,10 @@ import {
   validateClientBundle,
 } from './deployer';
 import {
+  removeAssetUrlFromConfig,
+  replaceAssetUrlInConfig,
+} from './asset-refs';
+import {
   PortalValidationError,
   assertValidClientSlug,
   createPortalStorage,
@@ -451,6 +455,12 @@ export async function handleUploadAsset(
     const formData = await request.formData();
     const file = formData.get('file');
     const rawCategory = String(formData.get('category') ?? 'other');
+    const rawReplaceAssetId = formData.get('replaceAssetId');
+    const replaceAssetId =
+      typeof rawReplaceAssetId === 'string' && rawReplaceAssetId.trim().length > 0
+        ? rawReplaceAssetId.trim()
+        : undefined;
+
     const categoryCheck = clientAssetCategorySchema.safeParse(rawCategory);
     if (!categoryCheck.success) {
       return Response.json({ error: `Invalid asset category "${rawCategory}".` }, { status: 400 });
@@ -469,7 +479,36 @@ export async function handleUploadAsset(
       bytes,
     });
 
-    return Response.json({ asset: record }, { status: 201 });
+    if (replaceAssetId) {
+      const oldAsset = bundle.assets.find((item) => item.id === replaceAssetId);
+      if (oldAsset) {
+        const replaced = replaceAssetUrlInConfig(
+          bundle.config,
+          oldAsset.publicUrl,
+          record.publicUrl
+        );
+        if (replaced.changed) {
+          await storage.saveClientConfig(slug, replaced.config);
+        }
+        if (!oldAsset.id.startsWith('existing:') && oldAsset.id !== record.id) {
+          await storage.deleteAsset(slug, oldAsset.id);
+        }
+      }
+    }
+
+    const latest = await storage.getClient(slug);
+    return Response.json(
+      {
+        asset: record,
+        client: latest
+          ? {
+              ...latest,
+              previewRoutes: resolveExpectedPreviewRoutes(latest.config),
+            }
+          : undefined,
+      },
+      { status: 201 }
+    );
   } catch (error) {
     if (error instanceof PortalValidationError) {
       return Response.json({ error: error.message }, { status: error.status });
@@ -497,11 +536,32 @@ export async function handleDeleteAsset(
     if (!assetId) {
       return Response.json({ error: 'Missing assetId query parameter.' }, { status: 400 });
     }
+
+    const bundle = await storage.getClient(slug);
+    const targetAsset = bundle?.assets.find((item) => item.id === assetId);
+
     const deleted = await storage.deleteAsset(slug, assetId);
     if (!deleted) {
       return Response.json({ error: 'Asset not found.' }, { status: 404 });
     }
-    return Response.json({ ok: true });
+
+    if (bundle && targetAsset) {
+      const cleaned = removeAssetUrlFromConfig(bundle.config, targetAsset.publicUrl);
+      if (cleaned.changed) {
+        await storage.saveClientConfig(slug, cleaned.config);
+      }
+    }
+
+    const latest = await storage.getClient(slug);
+    return Response.json({
+      ok: true,
+      client: latest
+        ? {
+            ...latest,
+            previewRoutes: resolveExpectedPreviewRoutes(latest.config),
+          }
+        : undefined,
+    });
   } catch (error) {
     if (error instanceof PortalValidationError) {
       return Response.json({ error: error.message }, { status: error.status });

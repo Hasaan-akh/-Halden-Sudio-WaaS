@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   buildDefaultLandscapingPages,
   buildLandscapingNavigation,
@@ -16,6 +16,11 @@ import type {
   WebsitePageKey,
   WebsiteStructureMode,
 } from '@halden-studio/shared-types';
+import {
+  assignAssetToSlotInConfig,
+  describeAssetUsage,
+  type AssetAssignmentTarget,
+} from '@/lib/asset-refs';
 import { rewriteAssetSrcForPreview } from '@/lib/preview';
 import type { PortalClientDTO, PortalValidationReport } from './types';
 
@@ -54,7 +59,13 @@ export function ClientWorkspace({
 
   // Assets state
   const [assetCategory, setAssetCategory] = useState<ClientAssetCategory>('hero');
+  const [autoBindOnUpload, setAutoBindOnUpload] = useState(true);
+  const [uploadServiceId, setUploadServiceId] = useState<string>(
+    client.config.services[0]?.id ?? ''
+  );
+  const [selectedServiceByAsset, setSelectedServiceByAsset] = useState<Record<string, string>>({});
   const [uploadingAsset, setUploadingAsset] = useState(false);
+  const [replacingAssetId, setReplacingAssetId] = useState<string | null>(null);
 
   // Preview state
   const [previewViewport, setPreviewViewport] = useState<'desktop' | 'mobile'>('desktop');
@@ -214,6 +225,7 @@ export function ClientWorkspace({
       });
       const data = (await res.json().catch(() => ({}))) as {
         asset?: ClientAssetRecord;
+        client?: PortalClientDTO;
         error?: string;
       };
       if (!res.ok || !data.asset) {
@@ -221,20 +233,98 @@ export function ClientWorkspace({
         return;
       }
 
-      const refreshed = await fetch(`/api/admin/clients/${client.clientId}`);
-      if (refreshed.ok) {
-        const refreshedJson = (await refreshed.json()) as { client: PortalClientDTO };
-        onUpdated(refreshedJson.client);
+      const uploadedAsset = data.asset;
+      if (data.client) {
+        onUpdated(data.client);
+      }
+
+      if (autoBindOnUpload && assetCategory !== 'other') {
+        const targetServiceId =
+          uploadServiceId || draftConfig.services[0]?.id || '';
+        let target: AssetAssignmentTarget | null = null;
+        if (assetCategory === 'logo') target = { type: 'logo' };
+        else if (assetCategory === 'hero') target = { type: 'hero' };
+        else if (assetCategory === 'og') target = { type: 'og' };
+        else if (assetCategory === 'gallery') target = { type: 'gallery' };
+        else if (assetCategory === 'team') target = { type: 'team' };
+        else if (assetCategory === 'service' && targetServiceId) {
+          target = { type: 'service', serviceId: targetServiceId };
+        }
+
+        if (target) {
+          const next = assignAssetToSlotInConfig(draftConfig, uploadedAsset, target);
+          await saveConfigChanges(
+            next,
+            `Uploaded ${uploadedAsset.filename} and bound to ${assetCategory}.`
+          );
+          form.reset();
+          return;
+        }
+      }
+
+      if (!data.client) {
+        const refreshed = await fetch(`/api/admin/clients/${client.clientId}`);
+        if (refreshed.ok) {
+          const refreshedJson = (await refreshed.json()) as { client: PortalClientDTO };
+          onUpdated(refreshedJson.client);
+        }
       }
       form.reset();
       setFeedback({
         type: 'success',
-        text: `Uploaded ${data.asset.filename} to ${client.clientId}/${data.asset.category}.`,
+        text: `Uploaded ${uploadedAsset.filename} to ${client.clientId}/${uploadedAsset.category}.`,
       });
     } catch {
       setFeedback({ type: 'error', text: 'Network error uploading asset.' });
     } finally {
       setUploadingAsset(false);
+    }
+  }
+
+  async function handleReplaceAsset(
+    oldAsset: ClientAssetRecord,
+    event: ChangeEvent<HTMLInputElement>
+  ) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    setReplacingAssetId(oldAsset.id);
+    setFeedback(null);
+
+    const body = new FormData();
+    body.set('file', file);
+    body.set('category', oldAsset.category);
+    body.set('replaceAssetId', oldAsset.id);
+
+    try {
+      const res = await fetch(`/api/admin/clients/${client.clientId}/assets`, {
+        method: 'POST',
+        body,
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        asset?: ClientAssetRecord;
+        client?: PortalClientDTO;
+        error?: string;
+      };
+      if (!res.ok || !data.asset) {
+        setFeedback({ type: 'error', text: data.error ?? 'Failed to replace asset.' });
+        return;
+      }
+
+      if (data.client) {
+        setDraftConfig(structuredClone(data.client.config));
+        onUpdated(data.client);
+        setPreviewNonce((n) => n + 1);
+      }
+      setFeedback({
+        type: 'success',
+        text: `Replaced ${oldAsset.filename} with ${data.asset.filename} and updated client.config.json.`,
+      });
+    } catch {
+      setFeedback({ type: 'error', text: 'Network error replacing asset.' });
+    } finally {
+      setReplacingAssetId(null);
     }
   }
 
@@ -244,45 +334,95 @@ export function ClientWorkspace({
       `/api/admin/clients/${client.clientId}/assets?assetId=${encodeURIComponent(assetId)}`,
       { method: 'DELETE' }
     );
+    const data = (await res.json().catch(() => ({}))) as {
+      ok?: boolean;
+      client?: PortalClientDTO;
+      error?: string;
+    };
     if (res.ok) {
-      const refreshed = await fetch(`/api/admin/clients/${client.clientId}`);
-      if (refreshed.ok) {
-        const refreshedJson = (await refreshed.json()) as { client: PortalClientDTO };
-        onUpdated(refreshedJson.client);
+      if (data.client) {
+        setDraftConfig(structuredClone(data.client.config));
+        onUpdated(data.client);
+        setPreviewNonce((n) => n + 1);
+      } else {
+        const refreshed = await fetch(`/api/admin/clients/${client.clientId}`);
+        if (refreshed.ok) {
+          const refreshedJson = (await refreshed.json()) as { client: PortalClientDTO };
+          setDraftConfig(structuredClone(refreshedJson.client.config));
+          onUpdated(refreshedJson.client);
+          setPreviewNonce((n) => n + 1);
+        }
       }
-      setFeedback({ type: 'success', text: 'Asset removed from client storage.' });
+      setFeedback({
+        type: 'success',
+        text: 'Asset deleted and any matching config references were cleaned up.',
+      });
     } else {
-      setFeedback({ type: 'error', text: 'Unable to delete asset.' });
+      setFeedback({ type: 'error', text: data.error ?? 'Unable to delete asset.' });
     }
   }
 
-  async function assignAssetToConfig(asset: ClientAssetRecord, target: 'logo' | 'hero' | 'og') {
-    const next = structuredClone(draftConfig);
-    if (target === 'logo') {
-      next.business.logo = {
-        src: asset.publicUrl,
-        alt: `${next.business.displayName} logo`,
-        width: 240,
-        height: 60,
-      };
-    } else if (target === 'hero') {
-      if (next.website.sections.hero) {
-        next.website.sections.hero.backgroundImage = {
-          src: asset.publicUrl,
-          alt: `${next.business.displayName} featured project`,
-          width: 1600,
-          height: 1000,
-        };
-      }
-    } else if (target === 'og') {
-      next.seo.openGraphImage = {
-        src: asset.publicUrl,
-        alt: `${next.business.displayName} social share preview`,
-        width: 1200,
-        height: 630,
-      };
+  async function assignAssetToConfig(
+    asset: Pick<ClientAssetRecord, 'publicUrl' | 'filename'>,
+    target: AssetAssignmentTarget
+  ) {
+    try {
+      const next = assignAssetToSlotInConfig(draftConfig, asset, target);
+      const label =
+        target.type === 'service'
+          ? `Service (${target.serviceId})`
+          : target.type === 'gallery'
+            ? 'Gallery'
+            : target.type === 'team'
+              ? 'Team / About'
+              : target.type.toUpperCase();
+      await saveConfigChanges(next, `Assigned ${asset.filename} to ${label}.`);
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Unable to bind asset.',
+      });
     }
-    await saveConfigChanges(next, `Assigned ${asset.filename} to ${target.toUpperCase()}.`);
+  }
+
+  async function unlinkSingleSlot(slot: 'logo' | 'hero' | 'og') {
+    const next = structuredClone(draftConfig);
+    if (slot === 'logo') {
+      next.business.logo = undefined;
+    } else if (slot === 'hero' && next.website.sections.hero) {
+      next.website.sections.hero.backgroundImage = undefined;
+    } else if (slot === 'og') {
+      next.seo.openGraphImage = undefined;
+    }
+    await saveConfigChanges(next, `Removed ${slot.toUpperCase()} image reference.`);
+  }
+
+  async function removeServiceImage(serviceId: string) {
+    const next = structuredClone(draftConfig);
+    next.services = next.services.map((svc) =>
+      svc.id === serviceId ? { ...svc, image: undefined } : svc
+    );
+    await saveConfigChanges(next, `Removed image from service "${serviceId}".`);
+  }
+
+  async function removeGalleryEntry(galleryId: string) {
+    const next = structuredClone(draftConfig);
+    next.gallery = next.gallery.filter((item) => item.id !== galleryId);
+    if (
+      next.gallery.length === 0 &&
+      next.industryConfig.gallery.projectSpotlights.length === 0
+    ) {
+      next.website.features.enableGallery = false;
+    }
+    await saveConfigChanges(next, 'Removed gallery project.');
+  }
+
+  async function removeTeamPhoto(index: number) {
+    const next = structuredClone(draftConfig);
+    if (!next.website.sections.about?.teamPhotos) return;
+    const remaining = next.website.sections.about.teamPhotos.filter((_, idx) => idx !== index);
+    next.website.sections.about.teamPhotos = remaining.length > 0 ? remaining : undefined;
+    await saveConfigChanges(next, 'Removed team photo.');
   }
 
   async function handleSaveBilling(event: FormEvent<HTMLFormElement>) {
@@ -423,7 +563,10 @@ export function ClientWorkspace({
 
   const structureMode = draftConfig.website.structure?.mode ?? 'single-page';
   const leadMode = draftConfig.contact.leadHandling?.mode ?? 'email';
-  const previewSrc = `/preview/${client.clientId}${previewRoute === '/' ? '' : previewRoute}?v=${previewNonce}`;
+  const effectivePreviewRoute = client.previewRoutes.includes(previewRoute)
+    ? previewRoute
+    : (client.previewRoutes[0] ?? '/');
+  const previewSrc = `/preview/${client.clientId}${effectivePreviewRoute === '/' ? '' : effectivePreviewRoute}?v=${previewNonce}`;
 
   return (
     <div className="space-y-6">
@@ -808,7 +951,7 @@ export function ClientWorkspace({
                       className="mt-1 w-full rounded border border-[#d0d5dd] bg-white px-2.5 py-1.5 text-sm"
                     />
                   </div>
-                  <div className="md:col-span-7">
+                  <div className="md:col-span-6">
                     <label className="block text-[11px] font-semibold text-[#525c68]">
                       Short Description
                     </label>
@@ -823,7 +966,26 @@ export function ClientWorkspace({
                       className="mt-1 w-full rounded border border-[#d0d5dd] bg-white px-2.5 py-1.5 text-sm"
                     />
                   </div>
-                  <div className="flex items-end justify-end md:col-span-1">
+                  <div className="flex items-end justify-between gap-2 md:col-span-2">
+                    {svc.image ? (
+                      <img
+                        src={rewriteAssetSrcForPreview(client.clientId, svc.image.src)}
+                        alt={svc.image.alt}
+                        className="h-9 w-12 rounded border border-[#d0d5dd] object-cover"
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAssetCategory('service');
+                          setUploadServiceId(svc.id);
+                          setActiveTab('assets');
+                        }}
+                        className="text-[11px] font-medium text-[#1b4332] hover:underline"
+                      >
+                        + Photo
+                      </button>
+                    )}
                     {draftConfig.services.length > 1 ? (
                       <button
                         type="button"
@@ -887,7 +1049,9 @@ export function ClientWorkspace({
               Upload Client Asset (Tenant-Isolated: {client.clientId}/)
             </h3>
             <p className="mt-1 text-xs text-[#525c68]">
-              Accepted formats: PNG, JPEG, WebP, or sanitized SVG up to 2 MB.
+              Accepted formats: PNG, JPEG, WebP, or sanitized SVG up to 2 MB. Images are stored under{' '}
+              <span className="font-mono">{client.clientId}/</span> and bound to{' '}
+              <span className="font-mono">client.config.json</span>.
             </p>
             <div className="mt-4 flex flex-wrap items-end gap-4">
               <div>
@@ -906,7 +1070,23 @@ export function ClientWorkspace({
                   <option value="other">Other</option>
                 </select>
               </div>
-              <div className="flex-1">
+              {assetCategory === 'service' && draftConfig.services.length > 0 ? (
+                <div>
+                  <label className="block text-xs font-semibold text-[#344054]">Target Service</label>
+                  <select
+                    value={uploadServiceId || draftConfig.services[0]?.id || ''}
+                    onChange={(e) => setUploadServiceId(e.target.value)}
+                    className="mt-1 rounded-lg border border-[#d0d5dd] bg-white px-3 py-2 text-sm"
+                  >
+                    {draftConfig.services.map((svc) => (
+                      <option key={svc.id} value={svc.id}>
+                        {svc.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ) : null}
+              <div className="min-w-56 flex-1">
                 <label className="block text-xs font-semibold text-[#344054]">Image File</label>
                 <input
                   type="file"
@@ -923,63 +1103,310 @@ export function ClientWorkspace({
                 {uploadingAsset ? 'Uploading...' : 'Upload Asset'}
               </button>
             </div>
+            {assetCategory !== 'other' ? (
+              <label className="mt-3 flex items-center gap-2 text-xs text-[#344054]">
+                <input
+                  type="checkbox"
+                  checked={autoBindOnUpload}
+                  onChange={(e) => setAutoBindOnUpload(e.target.checked)}
+                  className="h-4 w-4 accent-[#1b4332]"
+                />
+                <span>
+                  Automatically bind uploaded image to the selected {assetCategory} slot in{' '}
+                  <span className="font-mono">client.config.json</span>
+                </span>
+              </label>
+            ) : null}
           </form>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {client.assets.map((asset) => (
-              <div
-                key={asset.id}
-                className="flex flex-col justify-between rounded-xl border border-[#e4e7ec] bg-white p-4"
-              >
-                <div>
-                  <div className="flex h-36 items-center justify-center overflow-hidden rounded-lg border border-[#e4e7ec] bg-[#f9fafb]">
-                    <img
-                      src={rewriteAssetSrcForPreview(client.clientId, asset.publicUrl)}
-                      alt={asset.filename}
-                      className="max-h-36 w-full object-contain"
-                    />
+          {/* Current Image Bindings Overview */}
+          <div className="rounded-xl border border-[#e4e7ec] bg-white p-6">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-[#525c68]">
+              Active Website Image Bindings
+            </h3>
+            <div className="mt-4 grid gap-4 md:grid-cols-3">
+              {(
+                [
+                  { slot: 'logo', title: 'Logo', asset: draftConfig.business.logo },
+                  {
+                    slot: 'hero',
+                    title: 'Hero Banner',
+                    asset: draftConfig.website.sections.hero?.backgroundImage,
+                  },
+                  { slot: 'og', title: 'Open Graph Share Image', asset: draftConfig.seo.openGraphImage },
+                ] as const
+              ).map((entry) => (
+                <div
+                  key={entry.slot}
+                  className="flex items-center gap-3 rounded-lg border border-[#e4e7ec] bg-[#f9fafb] p-3"
+                >
+                  <div className="flex h-12 w-16 shrink-0 items-center justify-center overflow-hidden rounded border border-[#d0d5dd] bg-white">
+                    {entry.asset ? (
+                      <img
+                        src={rewriteAssetSrcForPreview(client.clientId, entry.asset.src)}
+                        alt={entry.asset.alt}
+                        className="h-full w-full object-contain"
+                      />
+                    ) : (
+                      <span className="text-[10px] text-[#525c68]">None</span>
+                    )}
                   </div>
-                  <p className="mt-3 truncate text-sm font-semibold text-[#14171a]">
-                    {asset.filename}
-                  </p>
-                  <p className="font-mono text-xs text-[#525c68]">
-                    {asset.category} · {Math.round(asset.sizeBytes / 1024)} KB
-                  </p>
-                </div>
-                <div className="mt-3 flex flex-wrap gap-2 border-t border-[#e4e7ec] pt-3">
-                  <button
-                    type="button"
-                    onClick={() => assignAssetToConfig(asset, 'logo')}
-                    className="rounded border border-[#d0d5dd] px-2.5 py-1 text-xs font-medium hover:bg-[#f9fafb]"
-                  >
-                    Use as Logo
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => assignAssetToConfig(asset, 'hero')}
-                    className="rounded border border-[#d0d5dd] px-2.5 py-1 text-xs font-medium hover:bg-[#f9fafb]"
-                  >
-                    Use as Hero
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => assignAssetToConfig(asset, 'og')}
-                    className="rounded border border-[#d0d5dd] px-2.5 py-1 text-xs font-medium hover:bg-[#f9fafb]"
-                  >
-                    Use as OG
-                  </button>
-                  {!asset.id.startsWith('existing:') ? (
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-semibold text-[#14171a]">{entry.title}</p>
+                    <p className="truncate font-mono text-[11px] text-[#525c68]">
+                      {entry.asset ? entry.asset.src : 'Unassigned'}
+                    </p>
+                  </div>
+                  {entry.asset ? (
                     <button
                       type="button"
-                      onClick={() => handleDeleteAsset(asset.id)}
-                      className="ml-auto text-xs font-medium text-red-700 hover:underline"
+                      onClick={() => unlinkSingleSlot(entry.slot)}
+                      className="text-xs font-medium text-red-700 hover:underline"
                     >
-                      Delete
+                      Unlink
                     </button>
                   ) : null}
                 </div>
+              ))}
+            </div>
+
+            <div className="mt-4 grid gap-4 md:grid-cols-3">
+              <div className="rounded-lg border border-[#e4e7ec] bg-[#f9fafb] p-3">
+                <p className="text-xs font-semibold text-[#14171a]">
+                  Service Photos ({draftConfig.services.filter((s) => s.image).length}/
+                  {draftConfig.services.length})
+                </p>
+                {draftConfig.services.some((s) => s.image) ? (
+                  <ul className="mt-2 space-y-2">
+                    {draftConfig.services
+                      .filter((s) => s.image)
+                      .map((svc) => (
+                        <li key={svc.id} className="flex items-center justify-between gap-2 text-xs">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <img
+                              src={rewriteAssetSrcForPreview(client.clientId, svc.image!.src)}
+                              alt={svc.image!.alt}
+                              className="h-7 w-9 shrink-0 rounded border border-[#d0d5dd] object-cover"
+                            />
+                            <span className="truncate">{svc.title}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => removeServiceImage(svc.id)}
+                            className="shrink-0 text-[11px] font-medium text-red-700 hover:underline"
+                          >
+                            Remove
+                          </button>
+                        </li>
+                      ))}
+                  </ul>
+                ) : (
+                  <p className="mt-1 text-xs text-[#525c68]">No service photos assigned yet.</p>
+                )}
               </div>
-            ))}
+
+              <div className="rounded-lg border border-[#e4e7ec] bg-[#f9fafb] p-3">
+                <p className="text-xs font-semibold text-[#14171a]">
+                  Gallery Projects ({draftConfig.gallery.length})
+                </p>
+                {draftConfig.gallery.length > 0 ? (
+                  <ul className="mt-2 space-y-2">
+                    {draftConfig.gallery.map((item) => (
+                      <li key={item.id} className="flex items-center justify-between gap-2 text-xs">
+                        <div className="flex min-w-0 items-center gap-2">
+                          <img
+                            src={rewriteAssetSrcForPreview(client.clientId, item.image.src)}
+                            alt={item.image.alt}
+                            className="h-7 w-9 shrink-0 rounded border border-[#d0d5dd] object-cover"
+                          />
+                          <span className="truncate">{item.title ?? item.id}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeGalleryEntry(item.id)}
+                          className="shrink-0 text-[11px] font-medium text-red-700 hover:underline"
+                        >
+                          Remove
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-1 text-xs text-[#525c68]">No gallery photos added yet.</p>
+                )}
+              </div>
+
+              <div className="rounded-lg border border-[#e4e7ec] bg-[#f9fafb] p-3">
+                <p className="text-xs font-semibold text-[#14171a]">
+                  Team / About Photos ({draftConfig.website.sections.about?.teamPhotos?.length ?? 0})
+                </p>
+                {draftConfig.website.sections.about?.teamPhotos &&
+                draftConfig.website.sections.about.teamPhotos.length > 0 ? (
+                  <ul className="mt-2 space-y-2">
+                    {draftConfig.website.sections.about.teamPhotos.map((photo, idx) => (
+                      <li
+                        key={`${photo.src}-${idx}`}
+                        className="flex items-center justify-between gap-2 text-xs"
+                      >
+                        <div className="flex min-w-0 items-center gap-2">
+                          <img
+                            src={rewriteAssetSrcForPreview(client.clientId, photo.src)}
+                            alt={photo.alt}
+                            className="h-7 w-9 shrink-0 rounded border border-[#d0d5dd] object-cover"
+                          />
+                          <span className="truncate">{photo.caption || `Team Photo #${idx + 1}`}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeTeamPhoto(idx)}
+                          className="shrink-0 text-[11px] font-medium text-red-700 hover:underline"
+                        >
+                          Remove
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-1 text-xs text-[#525c68]">No team photos added yet.</p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {client.assets.map((asset) => {
+              const usages = describeAssetUsage(draftConfig, asset.publicUrl);
+              const selectedServiceId =
+                selectedServiceByAsset[asset.id] || draftConfig.services[0]?.id || '';
+
+              return (
+                <div
+                  key={asset.id}
+                  className="flex flex-col justify-between rounded-xl border border-[#e4e7ec] bg-white p-4"
+                >
+                  <div>
+                    <div className="flex h-36 items-center justify-center overflow-hidden rounded-lg border border-[#e4e7ec] bg-[#f9fafb]">
+                      <img
+                        src={rewriteAssetSrcForPreview(client.clientId, asset.publicUrl)}
+                        alt={asset.filename}
+                        className="max-h-36 w-full object-contain"
+                      />
+                    </div>
+                    <p className="mt-3 truncate text-sm font-semibold text-[#14171a]">
+                      {asset.filename}
+                    </p>
+                    <p className="font-mono text-xs text-[#525c68]">
+                      {asset.category} · {Math.round(asset.sizeBytes / 1024)} KB
+                    </p>
+                    <p className="mt-1 truncate font-mono text-[11px] text-[#525c68]">
+                      {asset.publicUrl}
+                    </p>
+                    {usages.length > 0 ? (
+                      <p className="mt-1.5 text-xs font-medium text-emerald-800">
+                        Active in: {usages.join(', ')}
+                      </p>
+                    ) : (
+                      <p className="mt-1.5 text-xs text-[#525c68]">Not assigned to a section yet</p>
+                    )}
+                  </div>
+
+                  <div className="mt-3 space-y-2 border-t border-[#e4e7ec] pt-3">
+                    <div className="flex flex-wrap gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => assignAssetToConfig(asset, { type: 'logo' })}
+                        className="rounded border border-[#d0d5dd] px-2 py-1 text-xs font-medium hover:bg-[#f9fafb]"
+                      >
+                        Logo
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => assignAssetToConfig(asset, { type: 'hero' })}
+                        className="rounded border border-[#d0d5dd] px-2 py-1 text-xs font-medium hover:bg-[#f9fafb]"
+                      >
+                        Hero
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => assignAssetToConfig(asset, { type: 'og' })}
+                        className="rounded border border-[#d0d5dd] px-2 py-1 text-xs font-medium hover:bg-[#f9fafb]"
+                      >
+                        OG
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => assignAssetToConfig(asset, { type: 'gallery' })}
+                        className="rounded border border-[#d0d5dd] px-2 py-1 text-xs font-medium hover:bg-[#f9fafb]"
+                      >
+                        + Gallery
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => assignAssetToConfig(asset, { type: 'team' })}
+                        className="rounded border border-[#d0d5dd] px-2 py-1 text-xs font-medium hover:bg-[#f9fafb]"
+                      >
+                        + Team
+                      </button>
+                    </div>
+
+                    {draftConfig.services.length > 0 ? (
+                      <div className="flex items-center gap-1.5">
+                        <select
+                          value={selectedServiceId}
+                          onChange={(e) =>
+                            setSelectedServiceByAsset((prev) => ({
+                              ...prev,
+                              [asset.id]: e.target.value,
+                            }))
+                          }
+                          className="min-w-0 flex-1 rounded border border-[#d0d5dd] bg-white px-2 py-1 text-xs"
+                        >
+                          {draftConfig.services.map((svc) => (
+                            <option key={svc.id} value={svc.id}>
+                              {svc.title}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            assignAssetToConfig(asset, {
+                              type: 'service',
+                              serviceId: selectedServiceId,
+                            })
+                          }
+                          className="shrink-0 rounded border border-[#d0d5dd] px-2 py-1 text-xs font-medium hover:bg-[#f9fafb]"
+                        >
+                          Bind Service
+                        </button>
+                      </div>
+                    ) : null}
+
+                    <div className="flex items-center justify-between pt-1">
+                      <label className="cursor-pointer text-xs font-medium text-[#1b4332] hover:underline">
+                        {replacingAssetId === asset.id ? 'Replacing...' : 'Replace File'}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                          disabled={replacingAssetId === asset.id}
+                          onChange={(e) => handleReplaceAsset(asset, e)}
+                          className="sr-only"
+                        />
+                      </label>
+                      {!asset.id.startsWith('existing:') ? (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteAsset(asset.id)}
+                          className="text-xs font-medium text-red-700 hover:underline"
+                        >
+                          Delete
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       ) : null}
@@ -1021,7 +1448,7 @@ export function ClientWorkspace({
                 Route
               </span>
               <select
-                value={previewRoute}
+                value={effectivePreviewRoute}
                 onChange={(e) => setPreviewRoute(e.target.value)}
                 className="rounded-lg border border-[#d0d5dd] bg-white px-3 py-1.5 font-mono text-xs"
               >

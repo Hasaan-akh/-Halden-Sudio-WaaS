@@ -149,10 +149,11 @@ export function rewriteHrefForPreview(clientId: string, href: string): string {
 }
 
 export function rewriteAssetSrcForPreview(clientId: string, src: string): string {
-  if (!src.startsWith('/images/')) {
-    return src;
+  const trimmed = src.trim();
+  if (!trimmed.startsWith('/images/')) {
+    return trimmed;
   }
-  const rest = src.slice('/images/'.length);
+  const rest = trimmed.slice('/images/'.length);
   if (rest.startsWith(`${clientId}/`)) {
     return `/api/assets/${rest}`;
   }

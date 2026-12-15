@@ -471,4 +471,60 @@ describe('@halden-studio/industries — US Landscaping module', () => {
     assert.match(extraHtml, /Message on WhatsApp/);
     assert.match(extraHtml, /Email Address <span[^>]*>\(Optional\)<\/span>/);
   });
+
+  it('renders service card images and about team photos cleanly when configured', () => {
+    const configWithImages = generateLandscapingClientConfig({
+      clientId: 'cedar-creek-outdoor',
+      businessName: 'Cedar Creek Outdoor',
+      description: 'Lawn care, custom patios, and drainage solutions in Bend, OR.',
+      primaryDomain: 'cedarcreekoutdoor.example',
+      phone: '(541) 555-0140',
+      email: 'hello@cedarcreekoutdoor.example',
+      address: { city: 'Bend', state: 'OR', postalCode: '97701' },
+      leadHandling: { mode: 'whatsapp', whatsappNumber: '+15415550140' },
+      serviceAreas: [{ id: 'bend', name: 'Bend', stateOrRegion: 'OR', isPrimary: true }],
+      about: {
+        story: 'Cedar Creek Outdoor brings 12 years of residential landscaping craftsmanship to Central Oregon.',
+        teamPhotos: [
+          {
+            src: '/images/cedar-creek-outdoor/team/crew.png',
+            alt: 'Cedar Creek field crew',
+            caption: 'Our Central Oregon installation crew',
+          },
+        ],
+      },
+      services: [
+        {
+          id: 'paver-patios',
+          title: 'Custom Paver Patios',
+          shortDescription: 'Interlocking paver patios engineered for freeze-thaw durability.',
+          image: {
+            src: '/images/cedar-creek-outdoor/service/patio.png',
+            alt: 'Freshly laid paver patio',
+            width: 1200,
+            height: 800,
+          },
+        },
+      ],
+    });
+
+    const html = renderToStaticMarkup(
+      <ThemeProvider theme={configWithImages.branding}>
+        <LandscapingAboutSection
+          business={configWithImages.business}
+          about={configWithImages.website.sections.about}
+          trustSignals={configWithImages.industryConfig.trustSignals}
+        />
+        <LandscapingServicesSection
+          services={configWithImages.services}
+          config={configWithImages.industryConfig.services}
+        />
+      </ThemeProvider>
+    );
+
+    assert.match(html, /src="\/images\/cedar-creek-outdoor\/team\/crew\.png"/);
+    assert.match(html, /Our Central Oregon installation crew/);
+    assert.match(html, /src="\/images\/cedar-creek-outdoor\/service\/patio\.png"/);
+    assert.match(html, /alt="Freshly laid paver patio"/);
+  });
 });

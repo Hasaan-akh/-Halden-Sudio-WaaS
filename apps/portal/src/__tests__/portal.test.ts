@@ -26,6 +26,10 @@ import {
   validateClientBundle,
 } from '../lib/deployer.js';
 import {
+  assignAssetToSlotInConfig,
+  describeAssetUsage,
+} from '../lib/asset-refs.js';
+import {
   resolvePreviewRoute,
   rewriteAssetSrcForPreview,
   rewriteNavigationForPreview,
@@ -758,5 +762,125 @@ describe('Halden Portal auth, client onboarding, asset isolation & deploy contro
     assert.equal(rewrittenNav.items[0]?.href, '/preview/preview-multi/about');
     assert.equal(rewrittenNav.items[1]?.href, '/preview/preview-multi/services');
     assert.equal(rewrittenNav.primaryCta?.href, '/preview/preview-multi/estimate');
+  });
+
+  it('binds all asset categories to config, atomically replaces files, and cleans stale refs on delete', async () => {
+    const { storage } = makeTempStorage();
+    const env = {
+      HALDEN_ADMIN_PASSWORD: 'test-admin-passphrase',
+      HALDEN_SESSION_SECRET: 'test-session-signing-secret-value',
+    };
+
+    const baseConfig = generateLandscapingClientConfig(
+      makeSampleOnboarding({
+        clientId: 'pinecrest-landscapes',
+        primaryDomain: 'pinecrestlandscapes.example',
+        structureMode: 'single-page',
+      })
+    );
+    await storage.saveClientConfig('pinecrest-landscapes', baseConfig);
+
+    const loginRes = await handleAuthLogin(
+      new Request('http://localhost:3000/api/admin/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', host: 'localhost:3000' },
+        body: JSON.stringify({ password: 'test-admin-passphrase' }),
+      }),
+      { storage, env }
+    );
+    const cookie = extractCookieValue(loginRes.headers.get('set-cookie'));
+
+    const uploadCategory = async (
+      category: string,
+      filename: string,
+      replaceAssetId?: string
+    ) => {
+      const form = new FormData();
+      form.set('category', category);
+      if (replaceAssetId) form.set('replaceAssetId', replaceAssetId);
+      form.set('file', new File([createValidPngBytes()], filename, { type: 'image/png' }));
+      const res = await handleUploadAsset(
+        new Request('http://localhost:3000/api/admin/clients/pinecrest-landscapes/assets', {
+          method: 'POST',
+          headers: { host: 'localhost:3000', cookie },
+          body: form,
+        }),
+        'pinecrest-landscapes',
+        { storage, env }
+      );
+      assert.equal(res.status, 201);
+      return (await res.json()) as {
+        asset: { id: string; publicUrl: string; filename: string };
+        client: { config: ReturnType<typeof generateLandscapingClientConfig> };
+      };
+    };
+
+    const logoUp = await uploadCategory('logo', 'logo-v1.png');
+    const heroUp = await uploadCategory('hero', 'hero-v1.png');
+    const serviceUp = await uploadCategory('service', 'mowing-v1.png');
+    const galleryUp = await uploadCategory('gallery', 'patio-v1.png');
+    const teamUp = await uploadCategory('team', 'crew-v1.png');
+    const ogUp = await uploadCategory('og', 'og-v1.png');
+
+    let next = assignAssetToSlotInConfig(baseConfig, logoUp.asset, { type: 'logo' });
+    next = assignAssetToSlotInConfig(next, heroUp.asset, { type: 'hero' });
+    next = assignAssetToSlotInConfig(next, serviceUp.asset, {
+      type: 'service',
+      serviceId: 'weekly-lawn-maintenance',
+    });
+    next = assignAssetToSlotInConfig(next, galleryUp.asset, {
+      type: 'gallery',
+      title: 'Backyard Patio',
+      category: 'Hardscaping',
+    });
+    next = assignAssetToSlotInConfig(next, teamUp.asset, {
+      type: 'team',
+      caption: 'Pinecrest Crew',
+    });
+    next = assignAssetToSlotInConfig(next, ogUp.asset, { type: 'og' });
+
+    assert.equal(next.business.logo?.src, logoUp.asset.publicUrl);
+    assert.equal(next.website.sections.hero?.backgroundImage?.src, heroUp.asset.publicUrl);
+    assert.equal(next.services[0]?.image?.src, serviceUp.asset.publicUrl);
+    assert.equal(next.gallery[0]?.image.src, galleryUp.asset.publicUrl);
+    assert.equal(next.website.features.enableGallery, true);
+    assert.ok(next.website.sections.enabledSections.includes('gallery'));
+    assert.ok(next.website.sections.enabledSections.includes('about'));
+    assert.equal(next.website.sections.about?.teamPhotos?.[0]?.src, teamUp.asset.publicUrl);
+    assert.equal(next.seo.openGraphImage?.src, ogUp.asset.publicUrl);
+    assert.ok(describeAssetUsage(next, logoUp.asset.publicUrl).includes('Logo'));
+
+    const updateRes = await handleUpdateClient(
+      new Request('http://localhost:3000/api/admin/clients/pinecrest-landscapes', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', host: 'localhost:3000', cookie },
+        body: JSON.stringify({ config: next }),
+      }),
+      'pinecrest-landscapes',
+      { storage, env }
+    );
+    assert.equal(updateRes.status, 200);
+
+    // Replace logo atomically -> old asset removed, config updated to v2
+    const logoV2 = await uploadCategory('logo', 'logo-v2.png', logoUp.asset.id);
+    assert.equal(logoV2.client.config.business.logo?.src, logoV2.asset.publicUrl);
+    assert.notEqual(logoV2.asset.publicUrl, logoUp.asset.publicUrl);
+
+    // Delete service asset -> config service[0].image must be cleaned up automatically
+    const delRes = await handleDeleteAsset(
+      new Request(
+        `http://localhost:3000/api/admin/clients/pinecrest-landscapes/assets?assetId=${encodeURIComponent(serviceUp.asset.id)}`,
+        { method: 'DELETE', headers: { host: 'localhost:3000', cookie } }
+      ),
+      'pinecrest-landscapes',
+      { storage, env }
+    );
+    assert.equal(delRes.status, 200);
+    const delBody = (await delRes.json()) as {
+      ok: boolean;
+      client: { config: ReturnType<typeof generateLandscapingClientConfig> };
+    };
+    assert.equal(delBody.ok, true);
+    assert.equal(delBody.client.config.services[0]?.image, undefined);
   });
 });

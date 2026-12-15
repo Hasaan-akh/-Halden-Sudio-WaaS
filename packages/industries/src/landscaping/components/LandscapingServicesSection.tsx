@@ -82,6 +82,18 @@ export function LandscapingServicesSection({
                 )}
               >
                 <div>
+                  {service.image ? (
+                    <div className="mb-4 overflow-hidden rounded-control border border-brand-border bg-brand-background">
+                      <img
+                        src={service.image.src}
+                        alt={service.image.alt}
+                        width={service.image.width ?? 800}
+                        height={service.image.height ?? 520}
+                        className="h-44 w-full object-cover"
+                      />
+                    </div>
+                  ) : null}
+
                   <div className="flex items-center justify-between gap-2">
                     {service.category ? (
                       <span className="text-xs font-semibold uppercase tracking-wider text-brand-accent">

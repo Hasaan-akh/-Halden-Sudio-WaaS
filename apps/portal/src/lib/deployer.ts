@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import {
@@ -184,7 +185,7 @@ export async function buildClientStaticExport(
   }
 
   const repoRoot = resolveRepoRoot();
-  const clientsDir = options.clientsDir
+  const resolvedClientsDir = options.clientsDir
     ? path.resolve(options.clientsDir)
     : process.env.HALDEN_CLIENTS_DIR
       ? path.resolve(process.env.HALDEN_CLIENTS_DIR)
@@ -194,23 +195,74 @@ export async function buildClientStaticExport(
     : path.join(repoRoot, 'dist', 'clients');
   const outputDir = path.join(distClientsDir, slug);
 
-  const clientsScript = path.join(repoRoot, 'scripts', 'clients.mjs');
-  const result = spawnSync(
-    process.execPath,
-    [clientsScript, 'build', '--client', slug, '--clients-dir', clientsDir, '--skip-packages'],
-    {
-      cwd: repoRoot,
-      encoding: 'utf8',
-      env: {
-        ...process.env,
-        HALDEN_CLIENT_ID: slug,
-        HALDEN_CLIENTS_DIR: clientsDir,
-        HALDEN_DIST_CLIENTS_DIR: distClientsDir,
-      },
-    }
+  const diskConfigExists = fs.existsSync(
+    path.join(resolvedClientsDir, slug, 'client.config.json')
   );
+  const needsStorageStaging =
+    storage.backendName !== 'local-workspace' || !diskConfigExists;
 
-  const combinedLog = [result.stdout, result.stderr].filter(Boolean).join('\n').trim();
+  let effectiveClientsDir = resolvedClientsDir;
+  let tempStageDir: string | null = null;
+
+  try {
+    if (needsStorageStaging) {
+      tempStageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'halden-build-stage-'));
+      const stageClientDir = path.join(tempStageDir, slug);
+      fs.mkdirSync(stageClientDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(stageClientDir, 'client.config.json'),
+        `${JSON.stringify(bundle.config, null, 2)}\n`,
+        'utf8'
+      );
+
+      for (const asset of bundle.assets) {
+        const keyRelative = asset.storageKey.startsWith(`${slug}/`)
+          ? asset.storageKey.slice(slug.length + 1)
+          : asset.publicUrl.replace(/^\/images\//, '');
+        const segments = keyRelative.split('/').filter(Boolean);
+        if (segments.length === 0) continue;
+
+        const loaded = await storage.readAsset(slug, segments);
+        if (!loaded) continue;
+
+        const publicRel = asset.publicUrl.replace(/^\/+/, '');
+        const destPath = path.resolve(stageClientDir, 'public', publicRel);
+        const stagePublicRoot = path.resolve(stageClientDir, 'public');
+        if (!destPath.startsWith(`${stagePublicRoot}${path.sep}`)) {
+          continue;
+        }
+        fs.mkdirSync(path.dirname(destPath), { recursive: true });
+        fs.writeFileSync(destPath, loaded.bytes);
+      }
+
+      effectiveClientsDir = tempStageDir;
+    }
+
+    const clientsScript = path.join(repoRoot, 'scripts', 'clients.mjs');
+    const result = spawnSync(
+      process.execPath,
+      [
+        clientsScript,
+        'build',
+        '--client',
+        slug,
+        '--clients-dir',
+        effectiveClientsDir,
+        '--skip-packages',
+      ],
+      {
+        cwd: repoRoot,
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          HALDEN_CLIENT_ID: slug,
+          HALDEN_CLIENTS_DIR: effectiveClientsDir,
+          HALDEN_DIST_CLIENTS_DIR: distClientsDir,
+        },
+      }
+    );
+
+    const combinedLog = [result.stdout, result.stderr].filter(Boolean).join('\n').trim();
 
   if (result.status !== 0) {
     const admin = await storage.updateAdminMetadata(slug, {
@@ -230,13 +282,18 @@ export async function buildClientStaticExport(
     lastDeployLog: combinedLog.slice(-4000),
   });
 
-  return {
-    clientId: slug,
-    outputDir,
-    generatedFiles,
-    admin,
-    log: combinedLog,
-  };
+    return {
+      clientId: slug,
+      outputDir,
+      generatedFiles,
+      admin,
+      log: combinedLog,
+    };
+  } finally {
+    if (tempStageDir && fs.existsSync(tempStageDir)) {
+      fs.rmSync(tempStageDir, { recursive: true, force: true });
+    }
+  }
 }
 
 export async function deployClientToCloudflare(

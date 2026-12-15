@@ -1,14 +1,24 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
 import type {
+  ClientAssetCategory,
+  ClientAssetRecord,
   ClientPackageTier,
   ClientPaymentStatus,
   LeadHandlingMode,
   WebsitePageKey,
   WebsiteStructureMode,
 } from '@halden-studio/shared-types';
+import { assignAssetToSlotInConfig } from '@/lib/asset-refs';
 import type { PortalClientDTO } from './types';
+
+type OnboardingImageSlot = 'logo' | 'hero' | 'service' | 'gallery' | 'team' | 'og';
+
+interface QueuedOnboardingImage {
+  file: File;
+  previewUrl: string;
+}
 
 export interface ClientOnboardingWizardProps {
   onCreated: (client: PortalClientDTO) => void;
@@ -87,9 +97,61 @@ export function ClientOnboardingWizard({
   const [packageTier, setPackageTier] = useState<ClientPackageTier>('starter');
   const [paymentStatus, setPaymentStatus] = useState<ClientPaymentStatus>('pending');
 
+  const [queuedImages, setQueuedImages] = useState<
+    Partial<Record<OnboardingImageSlot, QueuedOnboardingImage>>
+  >({});
+  const [galleryTitle, setGalleryTitle] = useState('');
+  const [galleryCategory, setGalleryCategory] = useState('Landscaping');
+  const [teamCaption, setTeamCaption] = useState('');
+  const [createdClientRef, setCreatedClientRef] = useState<PortalClientDTO | null>(null);
+
   const [submitting, setSubmitting] = useState(false);
+  const [submitStatusText, setSubmitStatusText] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [issues, setIssues] = useState<Array<{ path: string; message: string }>>([]);
+
+  useEffect(() => {
+    return () => {
+      for (const entry of Object.values(queuedImages)) {
+        if (entry?.previewUrl) {
+          URL.revokeObjectURL(entry.previewUrl);
+        }
+      }
+    };
+  }, [queuedImages]);
+
+  function handleSelectImage(
+    slot: OnboardingImageSlot,
+    event: ChangeEvent<HTMLInputElement>
+  ) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    setQueuedImages((prev) => {
+      const previous = prev[slot];
+      if (previous?.previewUrl) {
+        URL.revokeObjectURL(previous.previewUrl);
+      }
+      return {
+        ...prev,
+        [slot]: {
+          file,
+          previewUrl: URL.createObjectURL(file),
+        },
+      };
+    });
+  }
+
+  function clearQueuedImage(slot: OnboardingImageSlot) {
+    setQueuedImages((prev) => {
+      const previous = prev[slot];
+      if (previous?.previewUrl) {
+        URL.revokeObjectURL(previous.previewUrl);
+      }
+      const next = { ...prev };
+      delete next[slot];
+      return next;
+    });
+  }
 
   function handleBusinessNameChange(val: string) {
     setBusinessName(val);
@@ -110,6 +172,7 @@ export function ClientOnboardingWizard({
     setError(null);
     setIssues([]);
     setSubmitting(true);
+    setSubmitStatusText('Creating client configuration...');
 
     const primaryAreaName = areaName.trim() || city.trim();
     const primaryAreaState = areaState.trim() || stateCode.trim();
@@ -117,6 +180,12 @@ export function ClientOnboardingWizard({
       .split(',')
       .map((z) => z.trim())
       .filter(Boolean);
+    const hasTeamImage = Boolean(queuedImages.team);
+    const effectiveAboutStory =
+      aboutStory.trim() ||
+      (hasTeamImage
+        ? `${businessName.trim() || 'Our landscaping team'} serves homeowners and commercial properties in ${city.trim()}, ${stateCode.trim()} with dependable lawn care and outdoor living craftsmanship.`
+        : '');
 
     const onboardingPayload = {
       clientId: clientId.trim(),
@@ -158,9 +227,7 @@ export function ClientOnboardingWizard({
         },
         colorMode: 'light',
       },
-      about: aboutStory.trim()
-        ? { story: aboutStory.trim() }
-        : undefined,
+      about: effectiveAboutStory ? { story: effectiveAboutStory } : undefined,
       serviceAreas: primaryAreaName
         ? [
             {
@@ -185,39 +252,139 @@ export function ClientOnboardingWizard({
       features: {
         enableLeadForm: true,
         enableTestimonials: false,
-        enableGallery: false,
+        enableGallery: Boolean(queuedImages.gallery),
       },
     };
 
     try {
-      const response = await fetch('/api/admin/clients', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          onboarding: onboardingPayload,
-          packageTier,
-          paymentStatus,
-          cloudflareProjectName: clientId.trim(),
-        }),
-      });
+      let workingClient = createdClientRef;
+      if (!workingClient || workingClient.clientId !== clientId.trim()) {
+        const response = await fetch('/api/admin/clients', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            onboarding: onboardingPayload,
+            packageTier,
+            paymentStatus,
+            cloudflareProjectName: clientId.trim(),
+          }),
+        });
 
-      const data = (await response.json().catch(() => ({}))) as {
-        client?: PortalClientDTO;
-        error?: string;
-        issues?: Array<{ path: string; message: string }>;
-      };
+        const data = (await response.json().catch(() => ({}))) as {
+          client?: PortalClientDTO;
+          error?: string;
+          issues?: Array<{ path: string; message: string }>;
+        };
 
-      if (!response.ok || !data.client) {
-        setError(data.error ?? 'Failed to create client configuration.');
-        setIssues(data.issues ?? []);
-        return;
+        if (!response.ok || !data.client) {
+          setError(data.error ?? 'Failed to create client configuration.');
+          setIssues(data.issues ?? []);
+          return;
+        }
+
+        workingClient = data.client;
+        setCreatedClientRef(workingClient);
       }
 
-      onCreated(data.client);
+      const pendingUploads = (
+        ['logo', 'hero', 'service', 'gallery', 'team', 'og'] as OnboardingImageSlot[]
+      )
+        .map((slot) => ({ slot, entry: queuedImages[slot] }))
+        .filter(
+          (item): item is { slot: OnboardingImageSlot; entry: QueuedOnboardingImage } =>
+            Boolean(item.entry)
+        );
+
+      if (pendingUploads.length > 0) {
+        let nextConfig = structuredClone(workingClient.config);
+
+        for (let idx = 0; idx < pendingUploads.length; idx += 1) {
+          const { slot, entry } = pendingUploads[idx]!;
+          setSubmitStatusText(
+            `Uploading ${slot} image (${idx + 1}/${pendingUploads.length})...`
+          );
+
+          const formData = new FormData();
+          formData.set('category', slot as ClientAssetCategory);
+          formData.set('file', entry.file);
+
+          const uploadRes = await fetch(
+            `/api/admin/clients/${workingClient.clientId}/assets`,
+            {
+              method: 'POST',
+              body: formData,
+            }
+          );
+          const uploadData = (await uploadRes.json().catch(() => ({}))) as {
+            asset?: ClientAssetRecord;
+            error?: string;
+          };
+
+          if (!uploadRes.ok || !uploadData.asset) {
+            setError(
+              `Client "${workingClient.clientId}" was created, but uploading the ${slot} image failed: ${uploadData.error ?? 'Unknown upload error'}. Fix or clear that file and submit again to finish binding.`
+            );
+            return;
+          }
+
+          if (slot === 'logo') {
+            nextConfig = assignAssetToSlotInConfig(nextConfig, uploadData.asset, { type: 'logo' });
+          } else if (slot === 'hero') {
+            nextConfig = assignAssetToSlotInConfig(nextConfig, uploadData.asset, { type: 'hero' });
+          } else if (slot === 'og') {
+            nextConfig = assignAssetToSlotInConfig(nextConfig, uploadData.asset, { type: 'og' });
+          } else if (slot === 'service') {
+            const firstService = nextConfig.services[0];
+            if (firstService) {
+              nextConfig = assignAssetToSlotInConfig(nextConfig, uploadData.asset, {
+                type: 'service',
+                serviceId: firstService.id,
+              });
+            }
+          } else if (slot === 'gallery') {
+            nextConfig = assignAssetToSlotInConfig(nextConfig, uploadData.asset, {
+              type: 'gallery',
+              title: galleryTitle.trim() || `${nextConfig.business.displayName} Featured Project`,
+              category: galleryCategory.trim() || 'Landscaping',
+            });
+          } else if (slot === 'team') {
+            nextConfig = assignAssetToSlotInConfig(nextConfig, uploadData.asset, {
+              type: 'team',
+              caption: teamCaption.trim() || undefined,
+            });
+          }
+        }
+
+        setSubmitStatusText('Binding uploaded image paths to client.config.json...');
+        const updateRes = await fetch(
+          `/api/admin/clients/${workingClient.clientId}`,
+          {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ config: nextConfig }),
+          }
+        );
+        const updateData = (await updateRes.json().catch(() => ({}))) as {
+          client?: PortalClientDTO;
+          error?: string;
+        };
+        if (!updateRes.ok || !updateData.client) {
+          setError(
+            updateData.error ??
+              'Uploaded assets succeeded, but saving image paths to client.config.json failed.'
+          );
+          return;
+        }
+
+        workingClient = updateData.client;
+      }
+
+      onCreated(workingClient);
     } catch {
       setError('Network error while creating client configuration.');
     } finally {
       setSubmitting(false);
+      setSubmitStatusText(null);
     }
   }
 
@@ -727,9 +894,109 @@ export function ClientOnboardingWizard({
         </div>
       </section>
 
-      {/* Section 4: Package & Payment Metadata */}
+      {/* Section 4: Brand & Website Images */}
       <section className="rounded-xl border border-[#e4e7ec] bg-white p-6">
-        <h3 className="text-base font-semibold text-[#14171a]">4. Package &amp; Billing Status (Admin Only)</h3>
+        <h3 className="text-base font-semibold text-[#14171a]">
+          4. Brand &amp; Website Images (Optional)
+        </h3>
+        <p className="mt-1 text-xs text-[#525c68]">
+          Upload PNG, JPEG, WebP, or SVG images (max 2 MB each). Files are stored under{' '}
+          <span className="font-mono">{clientId.trim() || '<client-id>'}/</span> and bound automatically into{' '}
+          <span className="font-mono">client.config.json</span>.
+        </p>
+
+        <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {(
+            [
+              { slot: 'logo', label: 'Business Logo', hint: 'Header & schema.org logo' },
+              { slot: 'hero', label: 'Hero Banner Image', hint: 'Main homepage showcase photo' },
+              { slot: 'service', label: 'Primary Service Image', hint: 'Attached to first service card' },
+              { slot: 'gallery', label: 'Featured Gallery Project', hint: 'Enables Projects / Gallery showcase' },
+              { slot: 'team', label: 'Team / About Photo', hint: 'Enables About section team photo' },
+              { slot: 'og', label: 'Open Graph Share Image', hint: 'Social link preview (og:image)' },
+            ] as const
+          ).map((item) => {
+            const queued = queuedImages[item.slot];
+            return (
+              <div
+                key={item.slot}
+                className="flex flex-col justify-between rounded-lg border border-[#e4e7ec] bg-[#f9fafb] p-4"
+              >
+                <div>
+                  <label className="block text-xs font-semibold text-[#14171a]">
+                    {item.label}
+                  </label>
+                  <p className="mt-0.5 text-[11px] text-[#525c68]">{item.hint}</p>
+
+                  {queued ? (
+                    <div className="mt-3 overflow-hidden rounded-md border border-[#d0d5dd] bg-white">
+                      <img
+                        src={queued.previewUrl}
+                        alt={`${item.label} preview`}
+                        className="h-28 w-full object-contain bg-white"
+                      />
+                      <div className="flex items-center justify-between gap-2 border-t border-[#e4e7ec] px-2.5 py-1.5 text-[11px]">
+                        <span className="truncate font-mono text-[#14171a]">
+                          {queued.file.name}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => clearQueuedImage(item.slot)}
+                          className="shrink-0 font-semibold text-red-700 hover:underline"
+                        >
+                          Clear
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                      onChange={(e) => handleSelectImage(item.slot, e)}
+                      className="mt-3 block w-full text-xs text-[#525c68]"
+                    />
+                  )}
+                </div>
+
+                {item.slot === 'gallery' && queued ? (
+                  <div className="mt-3 space-y-2 border-t border-[#e4e7ec] pt-2.5">
+                    <input
+                      type="text"
+                      value={galleryTitle}
+                      onChange={(e) => setGalleryTitle(e.target.value)}
+                      placeholder="Project title (optional)"
+                      className="w-full rounded border border-[#d0d5dd] bg-white px-2.5 py-1 text-xs"
+                    />
+                    <input
+                      type="text"
+                      value={galleryCategory}
+                      onChange={(e) => setGalleryCategory(e.target.value)}
+                      placeholder="Category (e.g. Hardscaping)"
+                      className="w-full rounded border border-[#d0d5dd] bg-white px-2.5 py-1 text-xs"
+                    />
+                  </div>
+                ) : null}
+
+                {item.slot === 'team' && queued ? (
+                  <div className="mt-3 border-t border-[#e4e7ec] pt-2.5">
+                    <input
+                      type="text"
+                      value={teamCaption}
+                      onChange={(e) => setTeamCaption(e.target.value)}
+                      placeholder="Photo caption (optional)"
+                      className="w-full rounded border border-[#d0d5dd] bg-white px-2.5 py-1 text-xs"
+                    />
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Section 5: Package & Payment Metadata */}
+      <section className="rounded-xl border border-[#e4e7ec] bg-white p-6">
+        <h3 className="text-base font-semibold text-[#14171a]">5. Package &amp; Billing Status (Admin Only)</h3>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <div>
             <label className="block text-xs font-semibold text-[#344054]">Client Package Tier</label>
@@ -772,7 +1039,9 @@ export function ClientOnboardingWizard({
           disabled={submitting}
           className="rounded-lg bg-[#1b4332] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#143326] disabled:opacity-60"
         >
-          {submitting ? 'Generating Client...' : 'Generate Configuration & Create Client'}
+          {submitting
+            ? (submitStatusText ?? 'Generating Client...')
+            : 'Generate Configuration & Create Client'}
         </button>
       </div>
     </form>

@@ -670,4 +670,97 @@ describe('@halden-studio/site-engine', () => {
     assert.ok(urls.includes('https://summitturf.example/services/lawn-maintenance'));
     assert.equal(urls.includes('https://summitturf.example/projects'), false);
   });
+
+  it('renders uploaded client images across header, hero, services, gallery, about, and OpenGraph metadata', () => {
+    const configWithAssets = generateLandscapingClientConfig({
+      clientId: 'evergreen-craft',
+      businessName: 'Evergreen Craft Landscaping',
+      description: 'Full-service residential lawn care and hardscaping across Portland.',
+      primaryDomain: 'evergreencraft.example',
+      phone: '(503) 555-0166',
+      email: 'hello@evergreencraft.example',
+      address: { city: 'Portland', state: 'OR', postalCode: '97205' },
+      leadHandling: { mode: 'whatsapp', whatsappNumber: '+15035550166' },
+      logo: {
+        src: '/images/evergreen-craft/logo/brand.svg',
+        alt: 'Evergreen Craft logo',
+        width: 240,
+        height: 60,
+      },
+      hero: {
+        backgroundImage: {
+          src: '/images/evergreen-craft/hero/yard.png',
+          alt: 'Evergreen Craft backyard',
+          width: 1600,
+          height: 1000,
+        },
+      },
+      about: {
+        story: 'Evergreen Craft Landscaping designs and maintains Pacific Northwest outdoor spaces.',
+        teamPhotos: [
+          {
+            src: '/images/evergreen-craft/team/crew.jpg',
+            alt: 'Evergreen Craft crew',
+            width: 800,
+            height: 560,
+          },
+        ],
+      },
+      services: [
+        {
+          id: 'turf-care',
+          title: 'Turf Care & Mowing',
+          shortDescription: 'Weekly turf mowing, edging, and seasonal fertilization.',
+          image: {
+            src: '/images/evergreen-craft/service/mowing.webp',
+            alt: 'Freshly mowed lawn',
+            width: 1200,
+            height: 800,
+          },
+        },
+      ],
+      gallery: [
+        {
+          id: 'proj-1',
+          title: 'Cedar Deck & Stone Path',
+          image: {
+            src: '/images/evergreen-craft/gallery/patio.jpg',
+            alt: 'Completed cedar and stone walkway',
+            width: 1200,
+            height: 800,
+          },
+        },
+      ],
+      seo: {
+        openGraphImage: {
+          src: '/images/evergreen-craft/og/share.png',
+          alt: 'Evergreen Craft social preview',
+          width: 1200,
+          height: 630,
+        },
+      },
+      serviceAreas: [{ id: 'portland', name: 'Portland', stateOrRegion: 'OR', isPrimary: true }],
+      features: { enableLeadForm: true, enableGallery: true, enableTestimonials: false },
+      structureMode: 'single-page',
+    });
+
+    const html = renderToStaticMarkup(
+      <SiteShell config={configWithAssets}>
+        <SectionRenderer config={configWithAssets} />
+      </SiteShell>
+    );
+
+    assert.match(html, /src="\/images\/evergreen-craft\/logo\/brand\.svg"/);
+    assert.match(html, /src="\/images\/evergreen-craft\/hero\/yard\.png"/);
+    assert.match(html, /src="\/images\/evergreen-craft\/team\/crew\.jpg"/);
+    assert.match(html, /src="\/images\/evergreen-craft\/service\/mowing\.webp"/);
+    assert.match(html, /src="\/images\/evergreen-craft\/gallery\/patio\.jpg"/);
+
+    const metadata = buildSiteMetadata(configWithAssets);
+    const ogImages = metadata.openGraph?.images as Array<{ url: string }> | undefined;
+    assert.equal(
+      ogImages?.[0]?.url,
+      'https://evergreencraft.example/images/evergreen-craft/og/share.png'
+    );
+  });
 });
