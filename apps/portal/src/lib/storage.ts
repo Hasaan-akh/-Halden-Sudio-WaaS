@@ -7,8 +7,8 @@ import {
   slugSchema,
 } from '@halden-studio/config-schema';
 import {
-  validateLandscapingClientConfig,
-  type LandscapingClientConfig,
+  validateSupportedClientConfig,
+  type AnyClientConfig,
 } from '@halden-studio/industries';
 import type {
   ClientAdminMetadata,
@@ -55,7 +55,7 @@ export interface PortalAuthRecord {
 
 export interface PortalClientBundle {
   clientId: string;
-  config: LandscapingClientConfig;
+  config: AnyClientConfig;
   admin: ClientAdminMetadata;
   assets: ClientAssetRecord[];
 }
@@ -77,7 +77,7 @@ export interface PortalStorageAdapter {
   getClient(clientId: string): Promise<PortalClientBundle | null>;
   saveClientConfig(
     clientId: string,
-    config: LandscapingClientConfig,
+    config: AnyClientConfig,
     adminPatch?: Partial<ClientAdminMetadata>
   ): Promise<PortalClientBundle>;
   updateAdminMetadata(
@@ -476,7 +476,7 @@ export class LocalWorkspaceStorageAdapter implements PortalStorageAdapter {
     }
 
     const rawConfig = JSON.parse(fs.readFileSync(configPath, 'utf8')) as unknown;
-    const validation = validateLandscapingClientConfig(rawConfig);
+    const validation = validateSupportedClientConfig(rawConfig);
     if (!validation.success) {
       const details = validation.issues.map((i) => `${i.path}: ${i.message}`).join('; ');
       throw new PortalValidationError(`Invalid client config for "${slug}": ${details}`);
@@ -520,11 +520,11 @@ export class LocalWorkspaceStorageAdapter implements PortalStorageAdapter {
 
   async saveClientConfig(
     clientId: string,
-    config: LandscapingClientConfig,
+    config: AnyClientConfig,
     adminPatch?: Partial<ClientAdminMetadata>
   ): Promise<PortalClientBundle> {
     const slug = assertValidClientSlug(clientId);
-    const validation = validateLandscapingClientConfig(config);
+    const validation = validateSupportedClientConfig(config);
     if (!validation.success) {
       const details = validation.issues
         .map((issue) => `${issue.path}: ${issue.message}`)
@@ -709,7 +709,7 @@ export class CloudflareR2KvStorageAdapter implements PortalStorageAdapter {
     const slug = assertValidClientSlug(clientId);
     const rawConfig = await this.kv.get(`client:${slug}:config`, 'text');
     if (!rawConfig) return null;
-    const validation = validateLandscapingClientConfig(JSON.parse(rawConfig));
+    const validation = validateSupportedClientConfig(JSON.parse(rawConfig));
     if (!validation.success) {
       throw new PortalValidationError(`Invalid stored client config for "${slug}".`);
     }
@@ -744,13 +744,13 @@ export class CloudflareR2KvStorageAdapter implements PortalStorageAdapter {
 
   async saveClientConfig(
     clientId: string,
-    config: LandscapingClientConfig,
+    config: AnyClientConfig,
     adminPatch?: Partial<ClientAdminMetadata>
   ): Promise<PortalClientBundle> {
     const slug = assertValidClientSlug(clientId);
-    const validation = validateLandscapingClientConfig(config);
+    const validation = validateSupportedClientConfig(config);
     if (!validation.success) {
-      throw new PortalValidationError('Invalid landscaping client configuration.');
+      throw new PortalValidationError('Invalid client configuration.');
     }
     await this.kv.put(`client:${slug}:config`, JSON.stringify(validation.data));
     const admin = await this.updateAdminMetadata(slug, adminPatch ?? {});

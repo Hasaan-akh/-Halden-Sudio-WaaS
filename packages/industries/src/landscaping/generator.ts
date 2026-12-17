@@ -191,7 +191,7 @@ export interface BuildLandscapingPagesOptions {
   includeTestimonials?: boolean;
 }
 
-const MULTI_PAGE_ORDER: WebsitePageKey[] = [
+const MULTI_PAGE_ORDER = [
   'home',
   'about',
   'services',
@@ -199,20 +199,22 @@ const MULTI_PAGE_ORDER: WebsitePageKey[] = [
   'reviews',
   'contact',
   'estimate',
-];
+] as const satisfies readonly WebsitePageKey[];
+
+type LandscapingPageKey = (typeof MULTI_PAGE_ORDER)[number];
 
 export function buildDefaultLandscapingPages({
   businessName,
   city,
   state,
-  enabledPages = MULTI_PAGE_ORDER,
+  enabledPages = [...MULTI_PAGE_ORDER],
   includeGallery = true,
   includeTestimonials = true,
 }: BuildLandscapingPagesOptions): WebsitePageConfig[] {
   const enabledSet = new Set<WebsitePageKey>(enabledPages);
   enabledSet.add('home');
 
-  const definitions: Record<WebsitePageKey, Omit<WebsitePageConfig, 'enabled'>> = {
+  const definitions: Record<LandscapingPageKey, Omit<WebsitePageConfig, 'enabled'>> = {
     home: {
       key: 'home',
       path: '/',

@@ -1,5 +1,19 @@
 import type { ReactNode } from 'react';
 import {
+  BusinessAboutSection,
+  BusinessAppBlueprintSection,
+  BusinessAreasSection,
+  BusinessContactSection,
+  BusinessCustomBlocksSection,
+  BusinessFaqSection,
+  BusinessGallerySection,
+  BusinessHeroSection,
+  BusinessOfferingDetailSection,
+  BusinessOfferingsSection,
+  BusinessPricingSection,
+  BusinessStatsSection,
+  BusinessTestimonialsSection,
+  BusinessTrustBarSection,
   LandscapingAboutSection,
   LandscapingContactSection,
   LandscapingGallerySection,
@@ -10,6 +24,7 @@ import {
   LandscapingServicesSection,
   LandscapingTestimonialsSection,
   LandscapingTrustBarSection,
+  isLandscapingIndustryConfig,
 } from '@halden-studio/industries';
 import type { ServiceItem } from '@halden-studio/shared-types';
 import type { SupportedClientConfig } from '../../lib/client-config';
@@ -33,8 +48,20 @@ export const SUPPORTED_LANDSCAPING_SECTIONS = [
   'contact',
 ] as const;
 
+export const SUPPORTED_GENERAL_SECTIONS = [
+  ...SUPPORTED_LANDSCAPING_SECTIONS,
+  'stats',
+  'pricing',
+  'faq',
+  'customBlocks',
+  'appBlueprint',
+] as const;
+
 export type LandscapingSectionType =
   (typeof SUPPORTED_LANDSCAPING_SECTIONS)[number];
+
+export type SupportedSectionType =
+  (typeof SUPPORTED_GENERAL_SECTIONS)[number];
 
 type SectionRenderHandler = (config: SupportedClientConfig) => ReactNode;
 
@@ -69,75 +96,141 @@ function resolveServiceDetailBasePath(config: SupportedClientConfig): string | u
   return undefined;
 }
 
-export const LANDSCAPING_SECTION_REGISTRY: Record<
-  LandscapingSectionType,
-  SectionRenderHandler
-> = {
+export const SECTION_REGISTRY: Record<SupportedSectionType, SectionRenderHandler> = {
   hero: (config) => {
     const hero = config.website.sections.hero;
     if (!hero) {
       return null;
     }
 
+    if (isLandscapingIndustryConfig(config)) {
+      return (
+        <LandscapingHeroSection
+          business={config.business}
+          headline={hero.headline}
+          subheadline={hero.subheadline}
+          primaryCta={hero.primaryCta}
+          secondaryCta={hero.secondaryCta}
+          heroImage={hero.backgroundImage}
+          trustSignals={config.industryConfig.trustSignals}
+        />
+      );
+    }
+
     return (
-      <LandscapingHeroSection
+      <BusinessHeroSection
         business={config.business}
         headline={hero.headline}
         subheadline={hero.subheadline}
         primaryCta={hero.primaryCta}
         secondaryCta={hero.secondaryCta}
         heroImage={hero.backgroundImage}
-        trustSignals={config.industryConfig.trustSignals}
       />
     );
   },
 
-  trustSignals: (config) => (
-    <LandscapingTrustBarSection
-      business={config.business}
-      trustSignals={config.industryConfig.trustSignals}
-    />
-  ),
+  trustSignals: (config) => {
+    if (isLandscapingIndustryConfig(config)) {
+      return (
+        <LandscapingTrustBarSection
+          business={config.business}
+          trustSignals={config.industryConfig.trustSignals}
+        />
+      );
+    }
+    return <BusinessTrustBarSection config={config.website.sections.trustBar} />;
+  },
 
-  about: (config) => (
-    <LandscapingAboutSection
-      business={config.business}
-      about={config.website.sections.about}
-      trustSignals={config.industryConfig.trustSignals}
-      ctaHref={resolveEstimateHref(config)}
-    />
-  ),
+  stats: (config) => <BusinessStatsSection config={config.website.sections.stats} />,
 
-  services: (config) => (
-    <LandscapingServicesSection
-      services={config.services}
-      config={config.industryConfig.services}
-      serviceDetailBasePath={resolveServiceDetailBasePath(config)}
-    />
-  ),
+  about: (config) => {
+    if (isLandscapingIndustryConfig(config)) {
+      return (
+        <LandscapingAboutSection
+          business={config.business}
+          about={config.website.sections.about}
+          trustSignals={config.industryConfig.trustSignals}
+          ctaHref={resolveEstimateHref(config)}
+        />
+      );
+    }
 
-  seasonal: (config) => (
-    <LandscapingSeasonalSection
-      highlights={config.industryConfig.services.seasonalHighlights}
-    />
-  ),
+    return (
+      <BusinessAboutSection
+        about={config.website.sections.about}
+        businessName={config.business.displayName}
+      />
+    );
+  },
 
-  serviceAreas: (config) => (
-    <LandscapingServiceAreasSection
-      serviceAreas={config.serviceAreas}
-      config={config.industryConfig.serviceAreas}
-    />
-  ),
+  services: (config) => {
+    if (isLandscapingIndustryConfig(config)) {
+      return (
+        <LandscapingServicesSection
+          services={config.services}
+          config={config.industryConfig.services}
+          serviceDetailBasePath={resolveServiceDetailBasePath(config)}
+        />
+      );
+    }
+
+    return (
+      <BusinessOfferingsSection
+        services={config.services}
+        config={config.website.sections.offeringsConfig}
+        serviceDetailBasePath={resolveServiceDetailBasePath(config)}
+      />
+    );
+  },
+
+  pricing: (config) => <BusinessPricingSection config={config.website.sections.pricing} />,
+
+  seasonal: (config) => {
+    if (!isLandscapingIndustryConfig(config)) {
+      return null;
+    }
+    return (
+      <LandscapingSeasonalSection
+        highlights={config.industryConfig.services.seasonalHighlights}
+      />
+    );
+  },
+
+  serviceAreas: (config) => {
+    if (isLandscapingIndustryConfig(config)) {
+      return (
+        <LandscapingServiceAreasSection
+          serviceAreas={config.serviceAreas}
+          config={config.industryConfig.serviceAreas}
+        />
+      );
+    }
+    return (
+      <BusinessAreasSection
+        serviceAreas={config.serviceAreas}
+        config={config.website.sections.areasConfig}
+      />
+    );
+  },
 
   gallery: (config) => {
     if (!config.website.features.enableGallery) {
       return null;
     }
 
+    if (isLandscapingIndustryConfig(config)) {
+      return (
+        <LandscapingGallerySection
+          gallery={config.gallery}
+          config={config.industryConfig.gallery}
+        />
+      );
+    }
+
     return (
-      <LandscapingGallerySection
-        gallery={config.gallery}
-        config={config.industryConfig.gallery}
+      <BusinessGallerySection
+        items={config.gallery}
+        config={config.website.sections.galleryConfig}
       />
     );
   },
@@ -147,23 +240,51 @@ export const LANDSCAPING_SECTION_REGISTRY: Record<
       return null;
     }
 
+    if (isLandscapingIndustryConfig(config)) {
+      return (
+        <LandscapingTestimonialsSection
+          testimonials={config.testimonials}
+          config={config.industryConfig.testimonials}
+        />
+      );
+    }
+
     return (
-      <LandscapingTestimonialsSection
+      <BusinessTestimonialsSection
         testimonials={config.testimonials}
-        config={config.industryConfig.testimonials}
+        config={config.website.sections.testimonialsConfig}
       />
     );
   },
 
+  faq: (config) => <BusinessFaqSection config={config.website.sections.faq} />,
+
+  customBlocks: (config) => (
+    <BusinessCustomBlocksSection blocks={config.website.sections.customBlocks} />
+  ),
+
+  appBlueprint: (config) => <BusinessAppBlueprintSection spec={config.applicationSpec} />,
+
   contact: (config) => {
     const { leadRouting: _leadRouting, ...publicContact } = config.contact;
 
+    if (isLandscapingIndustryConfig(config)) {
+      return (
+        <LandscapingContactSection
+          business={config.business}
+          contact={publicContact}
+          serviceAreas={config.serviceAreas}
+          estimateHref={resolveEstimateHref(config)}
+        />
+      );
+    }
+
     return (
-      <LandscapingContactSection
+      <BusinessContactSection
         business={config.business}
         contact={publicContact}
         serviceAreas={config.serviceAreas}
-        estimateHref={resolveEstimateHref(config)}
+        inquiryHref={resolveEstimateHref(config)}
       />
     );
   },
@@ -175,48 +296,62 @@ export const LANDSCAPING_SECTION_REGISTRY: Record<
 
     const { leadRouting: _leadRouting, ...publicContact } = config.contact;
 
+    if (isLandscapingIndustryConfig(config)) {
+      return (
+        <LeadEstimateSectionClient
+          siteId={config.website.siteId}
+          businessName={config.business.displayName}
+          contact={publicContact}
+          conversion={config.industryConfig.conversion}
+        />
+      );
+    }
+
     return (
       <LeadEstimateSectionClient
         siteId={config.website.siteId}
         businessName={config.business.displayName}
         contact={publicContact}
-        conversion={config.industryConfig.conversion}
+        services={config.services}
+        inquiryConfig={config.website.sections.inquiryConfig}
       />
     );
   },
 };
 
+export const LANDSCAPING_SECTION_REGISTRY = SECTION_REGISTRY;
+
 function isSupportedSectionType(
   sectionKey: string
-): sectionKey is LandscapingSectionType {
-  return Object.prototype.hasOwnProperty.call(
-    LANDSCAPING_SECTION_REGISTRY,
-    sectionKey
-  );
+): sectionKey is SupportedSectionType {
+  return Object.prototype.hasOwnProperty.call(SECTION_REGISTRY, sectionKey);
 }
 
 export function resolveEnabledSections(
   config: SupportedClientConfig
-): LandscapingSectionType[] {
+): SupportedSectionType[] {
   const configured = config.website.sections.enabledSections;
-  const sectionKeys =
-    configured.length > 0 ? configured : [...DEFAULT_LANDSCAPING_SECTION_ORDER];
+  const fallbackOrder = isLandscapingIndustryConfig(config)
+    ? [...DEFAULT_LANDSCAPING_SECTION_ORDER]
+    : ['hero', 'trustSignals', 'services', 'gallery', 'testimonials', 'contact', 'estimate'];
+
+  const sectionKeys = configured.length > 0 ? configured : fallbackOrder;
 
   for (const key of sectionKeys) {
     if (!isSupportedSectionType(key)) {
-      const supported = SUPPORTED_LANDSCAPING_SECTIONS.join(', ');
+      const supported = SUPPORTED_GENERAL_SECTIONS.join(', ');
       throw new Error(
         `Unsupported section type "${key}" for industry "${config.business.industry}". Supported sections: ${supported}.`
       );
     }
   }
 
-  return sectionKeys as LandscapingSectionType[];
+  return sectionKeys as SupportedSectionType[];
 }
 
 export interface SectionRendererProps {
   config: SupportedClientConfig;
-  sections?: LandscapingSectionType[];
+  sections?: SupportedSectionType[];
 }
 
 export function SectionRenderer({ config, sections }: SectionRendererProps) {
@@ -225,7 +360,7 @@ export function SectionRenderer({ config, sections }: SectionRendererProps) {
   return (
     <>
       {resolvedSections.map((sectionType, index) => {
-        const renderSection = LANDSCAPING_SECTION_REGISTRY[sectionType];
+        const renderSection = SECTION_REGISTRY[sectionType];
         const rendered = renderSection(config);
 
         return (
@@ -254,18 +389,29 @@ export function ServiceDetailPageRenderer({
   return (
     <>
       <SectionWrapper sectionType="serviceDetail">
-        <LandscapingServiceDetailSection
-          service={service}
-          otherServices={config.services.filter((item) => item.id !== service.id)}
-          serviceAreas={config.serviceAreas}
-          servicesIndexHref={serviceBasePath}
-          estimateHref={estimateHref}
-          serviceBasePath={serviceBasePath}
-        />
+        {isLandscapingIndustryConfig(config) ? (
+          <LandscapingServiceDetailSection
+            service={service}
+            otherServices={config.services.filter((item) => item.id !== service.id)}
+            serviceAreas={config.serviceAreas}
+            servicesIndexHref={serviceBasePath}
+            estimateHref={estimateHref}
+            serviceBasePath={serviceBasePath}
+          />
+        ) : (
+          <BusinessOfferingDetailSection
+            service={service}
+            otherServices={config.services.filter((item) => item.id !== service.id)}
+            serviceAreas={config.serviceAreas}
+            servicesIndexHref={serviceBasePath}
+            inquiryHref={estimateHref}
+            serviceBasePath={serviceBasePath}
+          />
+        )}
       </SectionWrapper>
       {config.website.features.enableLeadForm ? (
         <SectionWrapper sectionType="estimate">
-          {LANDSCAPING_SECTION_REGISTRY.estimate(config)}
+          {SECTION_REGISTRY.estimate(config)}
         </SectionWrapper>
       ) : null}
     </>

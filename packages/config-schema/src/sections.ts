@@ -12,11 +12,17 @@ import {
   slugSchema,
 } from './primitives.js';
 
+export const projectTypeSchema = z.enum(['website', 'web-application']);
+
 export const businessInfoSchema = z.object({
   id: slugSchema,
   legalName: z.string().trim().min(2).max(160),
   displayName: z.string().trim().min(2).max(120),
   industry: slugSchema,
+  projectType: projectTypeSchema.optional(),
+  industryLabel: z.string().trim().max(120).optional(),
+  niche: z.string().trim().max(160).optional(),
+  businessModel: z.string().trim().max(160).optional(),
   tagline: z.string().trim().max(160).optional(),
   description: z.string().trim().min(10).max(1000),
   establishedYear: z
@@ -169,15 +175,7 @@ export const seoConfigSchema = z.object({
 
 export const websiteStructureModeSchema = z.enum(['single-page', 'multi-page']);
 
-export const websitePageKeySchema = z.enum([
-  'home',
-  'about',
-  'services',
-  'projects',
-  'reviews',
-  'contact',
-  'estimate',
-]);
+export const websitePageKeySchema = slugSchema;
 
 export const websitePageConfigSchema = z.object({
   key: websitePageKeySchema,
@@ -194,6 +192,7 @@ export const websitePageConfigSchema = z.object({
   title: z.string().trim().min(2).max(120),
   description: z.string().trim().max(320).optional(),
   enabled: z.boolean().default(true),
+  sections: z.array(z.string().trim().min(1).max(60)).optional(),
 });
 
 export const websiteStructureSchema = z
@@ -233,6 +232,163 @@ export const aboutSectionSchema = z.object({
   teamPhotos: z.array(imageAssetSchema).optional(),
 });
 
+export const trustBarSectionSchema = z.object({
+  heading: z.string().trim().max(120).optional(),
+  items: z
+    .array(
+      z.object({
+        id: slugSchema,
+        label: z.string().trim().min(1).max(100),
+        value: z.string().trim().max(80).optional(),
+        detail: z.string().trim().max(180).optional(),
+      })
+    )
+    .default([]),
+});
+
+export const statsSectionSchema = z.object({
+  sectionTitle: z.string().trim().max(120).optional(),
+  sectionSubtitle: z.string().trim().max(300).optional(),
+  items: z
+    .array(
+      z.object({
+        id: slugSchema,
+        label: z.string().trim().min(1).max(100),
+        value: z.string().trim().min(1).max(60),
+        note: z.string().trim().max(160).optional(),
+      })
+    )
+    .default([]),
+});
+
+export const pricingTierSchema = z.object({
+  id: slugSchema,
+  name: z.string().trim().min(1).max(80),
+  price: z.string().trim().min(1).max(60),
+  billingPeriod: z.string().trim().max(40).optional(),
+  description: z.string().trim().max(240).optional(),
+  features: z.array(z.string().trim().min(1).max(160)).default([]),
+  cta: actionLinkSchema.optional(),
+  highlighted: z.boolean().optional(),
+});
+
+export const pricingSectionSchema = z.object({
+  sectionTitle: z.string().trim().max(120).optional(),
+  sectionSubtitle: z.string().trim().max(300).optional(),
+  tiers: z.array(pricingTierSchema).default([]),
+});
+
+export const faqItemSchema = z.object({
+  id: slugSchema,
+  question: z.string().trim().min(3).max(240),
+  answer: z.string().trim().min(3).max(1600),
+});
+
+export const faqSectionSchema = z.object({
+  sectionTitle: z.string().trim().max(120).optional(),
+  sectionSubtitle: z.string().trim().max(300).optional(),
+  items: z.array(faqItemSchema).default([]),
+});
+
+export const customBlockItemSchema = z.object({
+  id: slugSchema,
+  title: z.string().trim().min(2).max(160),
+  subtitle: z.string().trim().max(240).optional(),
+  body: z.string().trim().min(5).max(3000),
+  layout: z.enum(['text', 'split', 'cards', 'cta']).optional(),
+  bulletPoints: z.array(z.string().trim().min(1).max(200)).optional(),
+  image: imageAssetSchema.optional(),
+  cta: actionLinkSchema.optional(),
+});
+
+export const offeringsDisplayConfigSchema = z.object({
+  sectionTitle: z.string().trim().max(120).optional(),
+  sectionSubtitle: z.string().trim().max(300).optional(),
+  itemLabel: z.string().trim().max(60).optional(),
+  showPricing: z.boolean().optional(),
+});
+
+export const areasDisplayConfigSchema = z.object({
+  sectionTitle: z.string().trim().max(120).optional(),
+  sectionSubtitle: z.string().trim().max(300).optional(),
+});
+
+export const galleryDisplayConfigSchema = z.object({
+  sectionTitle: z.string().trim().max(120).optional(),
+  sectionSubtitle: z.string().trim().max(300).optional(),
+});
+
+export const testimonialsDisplayConfigSchema = z.object({
+  sectionTitle: z.string().trim().max(120).optional(),
+  sectionSubtitle: z.string().trim().max(300).optional(),
+});
+
+export const inquirySectionConfigSchema = z.object({
+  sectionTitle: z.string().trim().max(120).optional(),
+  sectionSubtitle: z.string().trim().max(300).optional(),
+  scopeFieldLabel: z.string().trim().max(100).optional(),
+  scopeFieldPlaceholder: z.string().trim().max(120).optional(),
+  scopeOptions: z.array(z.string().trim().min(1).max(120)).optional(),
+  submitLabel: z.string().trim().max(80).optional(),
+  emailCapabilityNote: z.string().trim().max(320).optional(),
+});
+
+export const applicationModuleKindSchema = z.enum([
+  'customer-portal',
+  'booking-system',
+  'dashboard',
+  'user-auth',
+  'data-management',
+  'workflow',
+  'custom',
+]);
+
+export const applicationModuleSpecSchema = z.object({
+  id: slugSchema,
+  kind: applicationModuleKindSchema,
+  name: z.string().trim().min(2).max(120),
+  description: z.string().trim().min(5).max(600),
+  routePath: z.string().trim().max(80).optional(),
+  userRoles: z.array(z.string().trim().min(1).max(60)).default([]),
+  implementationStatus: z
+    .enum(['static-ui-preview', 'blueprint-only'])
+    .default('static-ui-preview'),
+  requiresBackend: z.boolean().default(true),
+  requiresDatabase: z.boolean().default(true),
+  requiresAuth: z.boolean().default(false),
+  requiresEmail: z.boolean().optional(),
+  previewMetrics: z
+    .array(
+      z.object({
+        label: z.string().trim().min(1).max(60),
+        value: z.string().trim().min(1).max(40),
+      })
+    )
+    .optional(),
+  sampleRecords: z
+    .array(
+      z.object({
+        title: z.string().trim().min(1).max(100),
+        status: z.string().trim().min(1).max(40),
+        detail: z.string().trim().max(180).optional(),
+      })
+    )
+    .optional(),
+});
+
+export const applicationSpecConfigSchema = z.object({
+  appTitle: z.string().trim().min(2).max(140),
+  appSummary: z.string().trim().min(10).max(800),
+  primaryRoles: z.array(z.string().trim().min(1).max(60)).default([]),
+  modules: z.array(applicationModuleSpecSchema).default([]),
+  integrationRequirements: z.object({
+    backend: z.string().trim().min(2).max(260),
+    database: z.string().trim().min(2).max(260),
+    authentication: z.string().trim().min(2).max(260),
+    emailDelivery: z.string().trim().min(2).max(260),
+  }),
+});
+
 export const websiteConfigSchema = z.object({
   siteId: slugSchema,
   primaryDomain: domainSchema,
@@ -254,6 +410,16 @@ export const websiteConfigSchema = z.object({
       })
       .optional(),
     about: aboutSectionSchema.optional(),
+    trustBar: trustBarSectionSchema.optional(),
+    stats: statsSectionSchema.optional(),
+    pricing: pricingSectionSchema.optional(),
+    faq: faqSectionSchema.optional(),
+    customBlocks: z.array(customBlockItemSchema).optional(),
+    offeringsConfig: offeringsDisplayConfigSchema.optional(),
+    areasConfig: areasDisplayConfigSchema.optional(),
+    galleryConfig: galleryDisplayConfigSchema.optional(),
+    testimonialsConfig: testimonialsDisplayConfigSchema.optional(),
+    inquiryConfig: inquirySectionConfigSchema.optional(),
     enabledSections: z.array(z.string().trim().min(1).max(60)).default([]),
   }),
   footer: z

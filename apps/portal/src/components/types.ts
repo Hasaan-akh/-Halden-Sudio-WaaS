@@ -1,4 +1,4 @@
-import type { LandscapingClientConfig } from '@halden-studio/industries';
+import type { AnyClientConfig } from '@halden-studio/industries';
 import type {
   ClientAdminMetadata,
   ClientAssetRecord,
@@ -8,7 +8,7 @@ import type { ClientValidationReport } from '@/lib/deployer';
 
 export interface PortalClientDTO {
   clientId: string;
-  config: LandscapingClientConfig;
+  config: AnyClientConfig;
   admin: ClientAdminMetadata;
   assets: ClientAssetRecord[];
   previewRoutes: string[];

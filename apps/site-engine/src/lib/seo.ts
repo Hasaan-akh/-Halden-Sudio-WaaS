@@ -1,5 +1,8 @@
 import type { Metadata, MetadataRoute } from 'next';
-import { resolveLandscapingSeoTitle } from '@halden-studio/industries';
+import {
+  isLandscapingIndustryConfig,
+  resolveLandscapingSeoTitle,
+} from '@halden-studio/industries';
 import type { SupportedClientConfig } from './client-config';
 import { isMultiPageWebsite, resolveConfiguredSiteRoutes } from './pages';
 
@@ -193,7 +196,11 @@ const SCHEMA_ORG_DAYS: Record<string, string> = {
 export function buildLocalBusinessJsonLd(
   config: SupportedClientConfig
 ): Record<string, unknown> {
-  const { business, contact, seo, serviceAreas, services, industryConfig } = config;
+  const { business, contact, seo, serviceAreas, services, website } = config;
+  const isLandscaping = isLandscapingIndustryConfig(config);
+  const catalogName = isLandscaping
+    ? config.industryConfig.services.sectionTitle
+    : website.sections.offeringsConfig?.sectionTitle ?? 'Services & Offerings';
   const baseUrl = normalizeBaseUrl(seo.canonicalBaseUrl);
   const primaryImage = seo.openGraphImage ?? business.logo;
 
@@ -213,7 +220,7 @@ export function buildLocalBusinessJsonLd(
     })),
     hasOfferCatalog: {
       '@type': 'OfferCatalog',
-      name: industryConfig.services.sectionTitle,
+      name: catalogName,
       itemListElement: services.map((service) => ({
         '@type': 'Offer',
         itemOffered: {
@@ -262,11 +269,11 @@ export function buildLocalBusinessJsonLd(
     jsonLd.sameAs = contact.socialLinks.map((social) => social.url);
   }
 
-  if (industryConfig.testimonials.aggregateRating) {
+  if (isLandscaping && config.industryConfig.testimonials.aggregateRating) {
     jsonLd.aggregateRating = {
       '@type': 'AggregateRating',
-      ratingValue: industryConfig.testimonials.aggregateRating.averageRating,
-      reviewCount: industryConfig.testimonials.aggregateRating.reviewCount,
+      ratingValue: config.industryConfig.testimonials.aggregateRating.averageRating,
+      reviewCount: config.industryConfig.testimonials.aggregateRating.reviewCount,
     };
   }
 

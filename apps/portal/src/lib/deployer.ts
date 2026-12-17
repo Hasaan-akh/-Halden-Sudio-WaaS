@@ -3,8 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import {
-  validateLandscapingClientConfig,
-  type LandscapingClientConfig,
+  validateSupportedClientConfig,
+  type AnyClientConfig,
 } from '@halden-studio/industries';
 import type { ClientAdminMetadata } from '@halden-studio/shared-types';
 import {
@@ -42,7 +42,7 @@ export interface ClientDeployResult {
   log: string;
 }
 
-export function resolveExpectedPreviewRoutes(config: LandscapingClientConfig): string[] {
+export function resolveExpectedPreviewRoutes(config: AnyClientConfig): string[] {
   if (config.website.structure?.mode !== 'multi-page') {
     return ['/'];
   }
@@ -71,7 +71,7 @@ export function resolveExpectedPreviewRoutes(config: LandscapingClientConfig): s
   return routes.length > 0 ? routes : ['/'];
 }
 
-function collectLocalAssetPaths(config: LandscapingClientConfig): string[] {
+function collectLocalAssetPaths(config: AnyClientConfig): string[] {
   const paths: string[] = [];
   const push = (src?: string) => {
     if (src && src.startsWith('/')) {
@@ -82,6 +82,7 @@ function collectLocalAssetPaths(config: LandscapingClientConfig): string[] {
   push(config.seo.openGraphImage?.src);
   push(config.website.sections.hero?.backgroundImage?.src);
   config.website.sections.about?.teamPhotos?.forEach((p) => push(p.src));
+  config.website.sections.customBlocks?.forEach((b) => push(b.image?.src));
   config.services.forEach((s) => push(s.image?.src));
   config.gallery.forEach((g) => {
     push(g.image.src);
@@ -94,7 +95,7 @@ export async function validateClientBundle(
   bundle: PortalClientBundle,
   storage: PortalStorageAdapter
 ): Promise<ClientValidationReport> {
-  const validation = validateLandscapingClientConfig(bundle.config);
+  const validation = validateSupportedClientConfig(bundle.config);
   const issues = [...validation.issues];
   const assetWarnings: string[] = [];
 

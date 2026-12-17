@@ -396,4 +396,143 @@ describe('@halden-studio/config-schema', () => {
     const dupRes = validateClientConfig(dupPaths);
     assert.equal(dupRes.success, false);
   });
+
+  it('supports online/remote businesses (empty serviceAreas, no address), pricing, FAQ, stats, customBlocks, custom pages, and applicationSpec', () => {
+    const base = createValidBaseConfig();
+    const digitalAppConfig = {
+      ...base,
+      business: {
+        ...base.business,
+        id: 'acme-logistics-portal',
+        displayName: 'Acme Fleet Portal',
+        legalName: 'Acme Logistics Tech Inc.',
+        industry: 'logistics',
+        projectType: 'web-application' as const,
+        industryLabel: 'Fleet & Dispatch Software',
+        niche: 'Regional cold-chain delivery',
+        businessModel: 'B2B SaaS Subscription',
+      },
+      contact: {
+        phone: base.contact.phone,
+        email: base.contact.email,
+        leadRouting: base.contact.leadRouting,
+      },
+      serviceAreas: [],
+      website: {
+        ...base.website,
+        siteId: 'acme-logistics-portal',
+        primaryDomain: 'acmefleet.example',
+        structure: {
+          mode: 'multi-page' as const,
+          generateServiceDetailPages: true,
+          pages: [
+            {
+              key: 'home',
+              path: '/',
+              navLabel: 'Overview',
+              title: 'Overview',
+              enabled: true,
+              sections: ['hero', 'stats', 'appBlueprint', 'pricing'],
+            },
+            {
+              key: 'app',
+              path: '/app',
+              navLabel: 'App Preview',
+              title: 'App Preview',
+              enabled: true,
+              sections: ['appBlueprint', 'estimate'],
+            },
+            {
+              key: 'custom-compliance',
+              path: '/compliance',
+              navLabel: 'Compliance',
+              title: 'Cold-Chain Compliance',
+              enabled: true,
+              sections: ['customBlocks', 'faq'],
+            },
+          ],
+        },
+        sections: {
+          ...base.website.sections,
+          stats: {
+            sectionTitle: 'Operational Metrics',
+            items: [{ id: 's1', value: '99.4%', label: 'On-time handoff', note: 'Preview benchmark' }],
+          },
+          pricing: {
+            sectionTitle: 'Plans',
+            tiers: [
+              {
+                id: 'starter-tier',
+                name: 'Starter Fleet',
+                price: '$199',
+                billingPeriod: 'per month',
+                features: ['Up to 15 drivers', 'Dispatch board UI'],
+                highlighted: true,
+              },
+            ],
+          },
+          faq: {
+            sectionTitle: 'Common Questions',
+            items: [
+              {
+                id: 'faq-1',
+                question: 'Is live GPS tracking active in this preview?',
+                answer: 'Backend APIs and telematics feeds are connected during Phase 2 integration.',
+              },
+            ],
+          },
+          customBlocks: [
+            {
+              id: 'block-1',
+              title: 'Cold-Chain Manifest Workflow',
+              subtitle: 'Architecture',
+              body: 'Custom content block describing manifest sign-off and exception alerts.',
+              layout: 'text' as const,
+              bulletPoints: ['Chain-of-custody logs', 'Driver handoff checklist'],
+              cta: { label: 'Book Demo', href: '#estimate' },
+            },
+          ],
+          enabledSections: ['hero', 'stats', 'appBlueprint', 'pricing', 'customBlocks', 'faq', 'estimate'],
+        },
+      },
+      applicationSpec: {
+        appTitle: 'Acme Dispatch Workspace',
+        appSummary: 'Interactive static prototype for dispatch operators and fleet managers.',
+        primaryRoles: ['Dispatcher', 'Fleet Manager'],
+        modules: [
+          {
+            id: 'dashboard',
+            kind: 'dashboard' as const,
+            name: 'Operations Dashboard',
+            description: 'Live status overview prototype.',
+            routePath: '/app',
+            userRoles: ['Dispatcher', 'Fleet Manager'],
+            implementationStatus: 'static-ui-preview' as const,
+            requiresBackend: true,
+            requiresDatabase: true,
+            requiresAuth: true,
+            requiresEmail: false,
+            previewMetrics: [{ label: 'Active Routes', value: '14' }],
+          },
+        ],
+        integrationRequirements: {
+          backend: 'Requires API server',
+          database: 'Not provisioned',
+          authentication: 'External auth required',
+          emailDelivery: 'SMTP/API required',
+        },
+      },
+    };
+
+    const result = validateClientConfig(digitalAppConfig);
+    assert.equal(result.success, true, result.issues.map((i) => `${i.path}: ${i.message}`).join('; '));
+    if (result.success) {
+      assert.equal(result.data.business.projectType, 'web-application');
+      assert.equal(result.data.serviceAreas.length, 0);
+      assert.equal(result.data.contact.address, undefined);
+      assert.equal(result.data.applicationSpec?.modules.length, 1);
+      assert.equal(result.data.website.sections.pricing?.tiers.length, 1);
+      assert.equal(result.data.website.sections.customBlocks?.length, 1);
+    }
+  });
 });

@@ -74,7 +74,7 @@ describe('Multi-client management, isolation, and security', () => {
       configB.website.primaryDomain = 'beta-landscaping.example';
       fs.writeFileSync(path.join(dirB, 'client.config.json'), JSON.stringify(configB));
 
-      // Industry mismatch directory
+      // Non-landscaping general industry client (now supported)
       const dirC = path.join(tempRoot, 'client-plumbing');
       fs.mkdirSync(dirC, { recursive: true });
       const configC = structuredClone(configA);
@@ -84,17 +84,34 @@ describe('Multi-client management, isolation, and security', () => {
       configC.website.primaryDomain = 'plumbing.example';
       fs.writeFileSync(path.join(dirC, 'client.config.json'), JSON.stringify(configC));
 
+      // Invalid schema client
+      const dirD = path.join(tempRoot, 'client-broken');
+      fs.mkdirSync(dirD, { recursive: true });
+      const configD = structuredClone(baseOakridge) as Record<string, unknown> & {
+        business: { id: string };
+        website: { siteId: string; primaryDomain: string };
+        contact: { email: string };
+      };
+      configD.schemaVersion = '9.9';
+      configD.business.id = 'client-broken';
+      configD.website.siteId = 'client-broken';
+      configD.website.primaryDomain = 'broken.example';
+      configD.contact.email = 'not-an-email';
+      fs.writeFileSync(path.join(dirD, 'client.config.json'), JSON.stringify(configD));
+
       // Stray non-directory file inside clients/
       fs.writeFileSync(path.join(tempRoot, 'stray-file.txt'), 'not a client');
 
       const report = validateAllClientConfigs({ clientsDir: tempRoot });
-      assert.equal(report.validClients.length, 1);
-      assert.equal(report.validClients[0]?.clientId, 'client-alpha');
+      assert.deepEqual(
+        report.validClients.map((c) => c.clientId).sort(),
+        ['client-alpha', 'client-plumbing']
+      );
       assert.equal(report.errors.length, 3);
 
       const errorMessages = report.errors.map((e) => `${e.clientId}: ${e.message}`).join('\n');
       assert.match(errorMessages, /client-beta:.*does not match business\.id/);
-      assert.match(errorMessages, /client-plumbing:.*Unsupported client industry "plumbing"/);
+      assert.match(errorMessages, /client-broken:.*Invalid client configuration/);
       assert.match(errorMessages, /stray-file\.txt:.*Unexpected non-directory/);
 
       // Test duplicate domain detection when business.id matches folder

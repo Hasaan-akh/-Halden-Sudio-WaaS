@@ -10,7 +10,7 @@
   },
   "scripts": {
     "postinstall": "node scripts/ensure-deps.mjs",
-    "dev": "node scripts/ensure-deps.mjs && node scripts/pnpm-exec.mjs --filter @halden-studio/shared-types --filter @halden-studio/config-schema --filter @halden-studio/core --filter @halden-studio/industries build && node scripts/pnpm-exec.mjs --filter @halden-studio/portal dev",
+    "dev": "node scripts/dev-portal.mjs",
     "dev:site": "node scripts/ensure-deps.mjs && node scripts/pnpm-exec.mjs --filter @halden-studio/shared-types --filter @halden-studio/config-schema --filter @halden-studio/core --filter @halden-studio/industries build && node scripts/pnpm-exec.mjs --filter @halden-studio/site-engine dev",
     "build": "node scripts/ensure-deps.mjs && node scripts/build-root.mjs",
     "build:portal": "node scripts/ensure-deps.mjs && node scripts/pnpm-exec.mjs --filter @halden-studio/shared-types --filter @halden-studio/config-schema --filter @halden-studio/core --filter @halden-studio/industries build && node scripts/pnpm-exec.mjs --filter @halden-studio/portal build",

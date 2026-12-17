@@ -1,12 +1,22 @@
 'use client';
 
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import {
+  ALL_SECTION_DEFINITIONS,
+  APP_MODULE_PRESETS,
+  FONT_PAIRING_PRESETS,
+  getIndustryPreset,
+  INDUSTRY_PRESETS,
+  US_LANDSCAPING_INDUSTRY_ID,
+} from '@halden-studio/industries';
 import type {
+  ApplicationModuleKind,
   ClientAssetCategory,
   ClientAssetRecord,
   ClientPackageTier,
   ClientPaymentStatus,
   LeadHandlingMode,
+  ProjectType,
   WebsitePageKey,
   WebsiteStructureMode,
 } from '@halden-studio/shared-types';
@@ -25,13 +35,21 @@ export interface ClientOnboardingWizardProps {
   onCancel: () => void;
 }
 
-const MULTI_PAGE_OPTIONS: Array<{ key: WebsitePageKey; label: string; path: string }> = [
-  { key: 'about', label: 'About Us', path: '/about' },
-  { key: 'services', label: 'Services Overview & Details', path: '/services' },
-  { key: 'projects', label: 'Projects & Gallery', path: '/projects' },
-  { key: 'reviews', label: 'Reviews & Testimonials', path: '/reviews' },
+const MULTI_PAGE_OPTIONS: Array<{
+  key: WebsitePageKey;
+  label: string;
+  path: string;
+  appOnly?: boolean;
+}> = [
+  { key: 'about', label: 'About', path: '/about' },
+  { key: 'services', label: 'Offerings & Details', path: '/services' },
+  { key: 'pricing', label: 'Pricing & Plans', path: '/pricing' },
+  { key: 'projects', label: 'Showcase & Gallery', path: '/projects' },
+  { key: 'reviews', label: 'Reviews', path: '/reviews' },
+  { key: 'faq', label: 'FAQ', path: '/faq' },
+  { key: 'app', label: 'App Workspace Preview', path: '/app', appOnly: true },
   { key: 'contact', label: 'Contact & Hours', path: '/contact' },
-  { key: 'estimate', label: 'Request Estimate', path: '/estimate' },
+  { key: 'estimate', label: 'Inquiry / Quote', path: '/estimate' },
 ];
 
 function toSlug(value: string): string {
@@ -47,6 +65,17 @@ export function ClientOnboardingWizard({
   onCreated,
   onCancel,
 }: ClientOnboardingWizardProps) {
+  const initialPreset = getIndustryPreset('custom');
+
+  // Project Type & Industry
+  const [projectType, setProjectType] = useState<ProjectType>('website');
+  const [selectedPresetId, setSelectedPresetId] = useState<string>('custom');
+  const [customIndustrySlug, setCustomIndustrySlug] = useState<string>('');
+  const [industryLabel, setIndustryLabel] = useState<string>(initialPreset.label);
+  const [niche, setNiche] = useState<string>('');
+  const [businessModel, setBusinessModel] = useState<string>('');
+
+  // Business Identity
   const [businessName, setBusinessName] = useState('');
   const [clientId, setClientId] = useState('');
   const [slugTouched, setSlugTouched] = useState(false);
@@ -57,51 +86,87 @@ export function ClientOnboardingWizard({
   const [licenseNumber, setLicenseNumber] = useState('');
   const [establishedYear, setEstablishedYear] = useState('');
 
+  // Contact & Location
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [remoteBusiness, setRemoteBusiness] = useState(false);
   const [street, setStreet] = useState('');
   const [city, setCity] = useState('');
   const [stateCode, setStateCode] = useState('');
   const [postalCode, setPostalCode] = useState('');
 
-  const [leadMode, setLeadMode] = useState<LeadHandlingMode>('whatsapp');
+  // Lead Handling
+  const [leadMode, setLeadMode] = useState<LeadHandlingMode>('email');
   const [whatsappNumber, setWhatsappNumber] = useState('');
   const [whatsappPrefillIntro, setWhatsappPrefillIntro] = useState('');
   const [manualInstructions, setManualInstructions] = useState('');
   const [leadRecipientEmail, setLeadRecipientEmail] = useState('');
+  const [inquiryCtaLabel, setInquiryCtaLabel] = useState('');
 
+  // Structure & Sections
   const [structureMode, setStructureMode] = useState<WebsiteStructureMode>('single-page');
   const [enabledPages, setEnabledPages] = useState<WebsitePageKey[]>([
     'home',
     'about',
     'services',
-    'projects',
-    'reviews',
+    'pricing',
+    'faq',
     'contact',
     'estimate',
   ]);
   const [generateServiceDetailPages, setGenerateServiceDetailPages] = useState(true);
+  const [enabledSections, setEnabledSections] = useState<string[]>([
+    'hero',
+    'trustSignals',
+    'services',
+    'pricing',
+    'faq',
+    'contact',
+    'estimate',
+  ]);
 
-  const [primaryColor, setPrimaryColor] = useState('#1b4332');
-  const [secondaryColor, setSecondaryColor] = useState('#2d6a4f');
-  const [accentColor, setAccentColor] = useState('#b45309');
+  // Branding & Typography
+  const [colorsTouched, setColorsTouched] = useState(false);
+  const [primaryColor, setPrimaryColor] = useState(initialPreset.palette.primary);
+  const [secondaryColor, setSecondaryColor] = useState(initialPreset.palette.secondary);
+  const [accentColor, setAccentColor] = useState(initialPreset.palette.accent);
+  const [backgroundColor, setBackgroundColor] = useState(initialPreset.palette.background);
+  const [surfaceColor, setSurfaceColor] = useState(initialPreset.palette.surface);
+  const [textColor, setTextColor] = useState(initialPreset.palette.text);
+  const [mutedTextColor, setMutedTextColor] = useState(initialPreset.palette.mutedText);
+  const [fontPairingId, setFontPairingId] = useState(FONT_PAIRING_PRESETS[0]!.id);
+  const [fontScale, setFontScale] = useState<'compact' | 'standard' | 'relaxed'>('standard');
+  const [borderRadius, setBorderRadius] = useState<'none' | 'sm' | 'md' | 'lg' | 'full'>('md');
+  const [colorMode, setColorMode] = useState<'light' | 'dark' | 'system'>('light');
 
+  // Optional Story, Areas & SEO
   const [aboutStory, setAboutStory] = useState('');
   const [areaName, setAreaName] = useState('');
   const [areaState, setAreaState] = useState('');
   const [areaZips, setAreaZips] = useState('');
-
   const [seoTitle, setSeoTitle] = useState('');
   const [seoDescription, setSeoDescription] = useState('');
 
+  // Web Application Architecture (when projectType === 'web-application')
+  const [appTitle, setAppTitle] = useState('');
+  const [appSummary, setAppSummary] = useState('');
+  const [primaryRolesInput, setPrimaryRolesInput] = useState('Customer, Operator, Admin');
+  const [selectedAppModules, setSelectedAppModules] = useState<ApplicationModuleKind[]>([
+    'customer-portal',
+    'dashboard',
+  ]);
+  const [customModuleNamesInput, setCustomModuleNamesInput] = useState('');
+
+  // Admin billing metadata
   const [packageTier, setPackageTier] = useState<ClientPackageTier>('starter');
   const [paymentStatus, setPaymentStatus] = useState<ClientPaymentStatus>('pending');
 
+  // Asset uploads
   const [queuedImages, setQueuedImages] = useState<
     Partial<Record<OnboardingImageSlot, QueuedOnboardingImage>>
   >({});
   const [galleryTitle, setGalleryTitle] = useState('');
-  const [galleryCategory, setGalleryCategory] = useState('Landscaping');
+  const [galleryCategory, setGalleryCategory] = useState(initialPreset.label);
   const [teamCaption, setTeamCaption] = useState('');
   const [createdClientRef, setCreatedClientRef] = useState<PortalClientDTO | null>(null);
 
@@ -119,6 +184,43 @@ export function ClientOnboardingWizard({
       }
     };
   }, [queuedImages]);
+
+  const activePreset = getIndustryPreset(selectedPresetId);
+  const isStrictLandscaping =
+    selectedPresetId === US_LANDSCAPING_INDUSTRY_ID && projectType === 'website';
+
+  function handlePresetSelect(presetId: string) {
+    setSelectedPresetId(presetId);
+    const preset = getIndustryPreset(presetId);
+    setIndustryLabel(preset.label);
+    setGalleryCategory(preset.label);
+    if (presetId === US_LANDSCAPING_INDUSTRY_ID) {
+      setRemoteBusiness(false);
+      setLeadMode('whatsapp');
+    }
+    if (!colorsTouched) {
+      setPrimaryColor(preset.palette.primary);
+      setSecondaryColor(preset.palette.secondary);
+      setAccentColor(preset.palette.accent);
+      setBackgroundColor(preset.palette.background);
+      setSurfaceColor(preset.palette.surface);
+      setTextColor(preset.palette.text);
+      setMutedTextColor(preset.palette.mutedText);
+    }
+  }
+
+  function handleProjectTypeChange(nextType: ProjectType) {
+    setProjectType(nextType);
+    if (nextType === 'web-application') {
+      setEnabledSections((prev) =>
+        prev.includes('appBlueprint') ? prev : ['hero', 'trustSignals', 'appBlueprint', ...prev.filter((s) => s !== 'hero' && s !== 'trustSignals')]
+      );
+      setEnabledPages((prev) => (prev.includes('app') ? prev : [...prev, 'app']));
+    } else {
+      setEnabledSections((prev) => prev.filter((s) => s !== 'appBlueprint'));
+      setEnabledPages((prev) => prev.filter((p) => p !== 'app'));
+    }
+  }
 
   function handleSelectImage(
     slot: OnboardingImageSlot,
@@ -156,14 +258,25 @@ export function ClientOnboardingWizard({
   function handleBusinessNameChange(val: string) {
     setBusinessName(val);
     if (!slugTouched) {
-      const slug = toSlug(val);
-      setClientId(slug);
+      setClientId(toSlug(val));
     }
   }
 
   function togglePage(key: WebsitePageKey) {
     setEnabledPages((prev) =>
       prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key]
+    );
+  }
+
+  function toggleSection(key: string) {
+    setEnabledSections((prev) =>
+      prev.includes(key) ? prev.filter((item) => item !== key) : [...prev, key]
+    );
+  }
+
+  function toggleAppModule(kind: ApplicationModuleKind) {
+    setSelectedAppModules((prev) =>
+      prev.includes(kind) ? prev.filter((item) => item !== kind) : [...prev, kind]
     );
   }
 
@@ -174,7 +287,7 @@ export function ClientOnboardingWizard({
     setSubmitting(true);
     setSubmitStatusText('Creating client configuration...');
 
-    const primaryAreaName = areaName.trim() || city.trim();
+    const primaryAreaName = areaName.trim() || (!remoteBusiness ? city.trim() : '');
     const primaryAreaState = areaState.trim() || stateCode.trim();
     const parsedZips = areaZips
       .split(',')
@@ -184,14 +297,48 @@ export function ClientOnboardingWizard({
     const effectiveAboutStory =
       aboutStory.trim() ||
       (hasTeamImage
-        ? `${businessName.trim() || 'Our landscaping team'} serves homeowners and commercial properties in ${city.trim()}, ${stateCode.trim()} with dependable lawn care and outdoor living craftsmanship.`
+        ? `${businessName.trim() || 'Our team'} partners with clients across ${city.trim() || 'our market'} to deliver reliable, quality-focused outcomes.`
         : '');
 
-    const onboardingPayload = {
+    const selectedFont =
+      FONT_PAIRING_PRESETS.find((f) => f.id === fontPairingId) ?? FONT_PAIRING_PRESETS[0]!;
+
+    const effectiveIndustrySlug =
+      selectedPresetId === 'custom' && customIndustrySlug.trim()
+        ? toSlug(customIndustrySlug)
+        : selectedPresetId === 'custom' && industryLabel.trim() && industryLabel !== initialPreset.label
+          ? toSlug(industryLabel)
+          : selectedPresetId;
+
+    const hasValidAddress =
+      !remoteBusiness && city.trim().length >= 1 && stateCode.trim().length >= 2;
+
+    const sectionsWithMedia = Array.from(
+      new Set([
+        ...enabledSections,
+        ...(queuedImages.gallery ? ['gallery'] : []),
+        ...(effectiveAboutStory ? ['about'] : []),
+      ])
+    );
+
+    const parsedRoles = primaryRolesInput
+      .split(',')
+      .map((r) => r.trim())
+      .filter(Boolean);
+    const parsedCustomModules = customModuleNamesInput
+      .split(',')
+      .map((m) => m.trim())
+      .filter((m) => m.length >= 2);
+
+    const basePayload: Record<string, unknown> = {
       clientId: clientId.trim(),
+      projectType,
       businessName: businessName.trim(),
       legalName: legalName.trim() || undefined,
-      industry: 'us-landscaping',
+      industry: effectiveIndustrySlug || 'custom',
+      industryLabel: industryLabel.trim() || activePreset.label,
+      niche: niche.trim() || undefined,
+      businessModel: businessModel.trim() || undefined,
       tagline: tagline.trim() || undefined,
       description: description.trim(),
       licenseNumber: licenseNumber.trim() || undefined,
@@ -199,13 +346,15 @@ export function ClientOnboardingWizard({
       primaryDomain: primaryDomain.trim(),
       phone: phone.trim(),
       email: email.trim(),
-      address: {
-        street: street.trim() || undefined,
-        city: city.trim(),
-        state: stateCode.trim(),
-        postalCode: postalCode.trim() || undefined,
-        country: 'US',
-      },
+      address: hasValidAddress
+        ? {
+            street: street.trim() || undefined,
+            city: city.trim(),
+            state: stateCode.trim(),
+            postalCode: postalCode.trim() || undefined,
+            country: 'US',
+          }
+        : undefined,
       leadHandling: {
         mode: leadMode,
         whatsappNumber: whatsappNumber.trim() || undefined,
@@ -220,12 +369,18 @@ export function ClientOnboardingWizard({
           primary: primaryColor,
           secondary: secondaryColor,
           accent: accentColor,
-          background: '#ffffff',
-          surface: '#f6f7f4',
-          text: '#111827',
-          mutedText: '#4b5563',
+          background: backgroundColor,
+          surface: surfaceColor,
+          text: textColor,
+          mutedText: mutedTextColor,
         },
-        colorMode: 'light',
+        typography: {
+          headingFont: selectedFont.headingFont,
+          bodyFont: selectedFont.bodyFont,
+          scale: fontScale,
+        },
+        borderRadius,
+        colorMode,
       },
       about: effectiveAboutStory ? { story: effectiveAboutStory } : undefined,
       serviceAreas: primaryAreaName
@@ -250,11 +405,30 @@ export function ClientOnboardingWizard({
       enabledPages: Array.from(new Set<WebsitePageKey>(['home', ...enabledPages])),
       generateServiceDetailPages,
       features: {
-        enableLeadForm: true,
-        enableTestimonials: false,
-        enableGallery: Boolean(queuedImages.gallery),
+        enableLeadForm: sectionsWithMedia.includes('estimate'),
+        enableTestimonials: sectionsWithMedia.includes('testimonials'),
+        enableGallery: Boolean(queuedImages.gallery) || sectionsWithMedia.includes('gallery'),
       },
     };
+
+    if (!isStrictLandscaping) {
+      basePayload.enabledSections = sectionsWithMedia;
+      if (inquiryCtaLabel.trim()) {
+        basePayload.inquiryConfig = {
+          submitLabel: inquiryCtaLabel.trim(),
+        };
+      }
+      if (projectType === 'web-application') {
+        basePayload.appSpec = {
+          appTitle: appTitle.trim() || undefined,
+          appSummary: appSummary.trim() || undefined,
+          primaryRoles: parsedRoles.length > 0 ? parsedRoles : undefined,
+          selectedModules:
+            selectedAppModules.length > 0 ? selectedAppModules : ['customer-portal'],
+          customModuleNames: parsedCustomModules,
+        };
+      }
+    }
 
     try {
       let workingClient = createdClientRef;
@@ -263,7 +437,7 @@ export function ClientOnboardingWizard({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            onboarding: onboardingPayload,
+            onboarding: basePayload,
             packageTier,
             paymentStatus,
             cloudflareProjectName: clientId.trim(),
@@ -344,8 +518,8 @@ export function ClientOnboardingWizard({
           } else if (slot === 'gallery') {
             nextConfig = assignAssetToSlotInConfig(nextConfig, uploadData.asset, {
               type: 'gallery',
-              title: galleryTitle.trim() || `${nextConfig.business.displayName} Featured Project`,
-              category: galleryCategory.trim() || 'Landscaping',
+              title: galleryTitle.trim() || `${nextConfig.business.displayName} Showcase`,
+              category: galleryCategory.trim() || industryLabel.trim() || 'Showcase',
             });
           } else if (slot === 'team') {
             nextConfig = assignAssetToSlotInConfig(nextConfig, uploadData.asset, {
@@ -381,7 +555,7 @@ export function ClientOnboardingWizard({
 
       onCreated(workingClient);
     } catch {
-      setError('Network error while creating client configuration.');
+      setError('Network error while creating client project.');
     } finally {
       setSubmitting(false);
       setSubmitStatusText(null);
@@ -393,13 +567,13 @@ export function ClientOnboardingWizard({
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#e4e7ec] pb-5">
         <div>
           <p className="font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[0.12em] text-[#525c68]">
-            Guided Client Onboarding
+            Guided Project Builder
           </p>
           <h2 className="mt-1 font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[#14171a]">
-            Create New Landscaping Client
+            Create New Client Project
           </h2>
           <p className="mt-1 text-sm text-[#525c68]">
-            Generates a validated, tenant-isolated client configuration without manual JSON edits.
+            Generate a tenant-isolated business website or interactive web-application prototype for any industry or niche.
           </p>
         </div>
         <button
@@ -426,9 +600,119 @@ export function ClientOnboardingWizard({
         </div>
       ) : null}
 
-      {/* Section 1: Business Identity */}
+      {/* Section 1: Project Type & Industry */}
+      <section className="rounded-xl border border-[#e4e7ec] bg-white p-6 space-y-5">
+        <h3 className="text-base font-semibold text-[#14171a]">
+          1. Product Type &amp; Business Classification
+        </h3>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => handleProjectTypeChange('website')}
+            className={`rounded-lg border p-4 text-left transition-colors ${
+              projectType === 'website'
+                ? 'border-[#1b4332] bg-[#1b4332]/5 ring-1 ring-[#1b4332]'
+                : 'border-[#e4e7ec] hover:border-[#cfd4dc]'
+            }`}
+          >
+            <p className="text-sm font-semibold text-[#14171a]">Business Website</p>
+            <p className="mt-1 text-xs text-[#525c68]">
+              Single-page or multi-page static website with customizable sections, catalog, pricing, FAQ, and lead intake.
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleProjectTypeChange('web-application')}
+            className={`rounded-lg border p-4 text-left transition-colors ${
+              projectType === 'web-application'
+                ? 'border-[#1b4332] bg-[#1b4332]/5 ring-1 ring-[#1b4332]'
+                : 'border-[#e4e7ec] hover:border-[#cfd4dc]'
+            }`}
+          >
+            <p className="text-sm font-semibold text-[#14171a]">Web Application Prototype</p>
+            <p className="mt-1 text-xs text-[#525c68]">
+              Adds interactive UI module previews (customer portal, booking, dashboard, workflow) alongside honest backend/DB requirements.
+            </p>
+          </button>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <div>
+            <label className="block text-xs font-semibold text-[#344054]">
+              Industry Preset *
+            </label>
+            <select
+              value={selectedPresetId}
+              onChange={(e) => handlePresetSelect(e.target.value)}
+              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] bg-white px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
+            >
+              {INDUSTRY_PRESETS.map((preset) => (
+                <option key={preset.id} value={preset.id}>
+                  {preset.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#344054]">
+              Public Industry / Category Label
+            </label>
+            <input
+              type="text"
+              value={industryLabel}
+              onChange={(e) => setIndustryLabel(e.target.value)}
+              placeholder="e.g. Pediatric Dentistry, Specialty Coffee, Freight Brokerage"
+              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
+            />
+          </div>
+
+          {selectedPresetId === 'custom' ? (
+            <div>
+              <label className="block text-xs font-semibold text-[#344054]">
+                Custom Industry Slug (Optional)
+              </label>
+              <input
+                type="text"
+                value={customIndustrySlug}
+                onChange={(e) => setCustomIndustrySlug(e.target.value.toLowerCase())}
+                placeholder="Auto-derived from category label (e.g. veterinary-clinic)"
+                className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] font-mono px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
+              />
+            </div>
+          ) : null}
+
+          <div>
+            <label className="block text-xs font-semibold text-[#344054]">
+              Specific Niche (Optional)
+            </label>
+            <input
+              type="text"
+              value={niche}
+              onChange={(e) => setNiche(e.target.value)}
+              placeholder="e.g. B2B Cold-Chain Freight or Luxury Kitchen Remodeling"
+              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#344054]">
+              Business Model (Optional)
+            </label>
+            <input
+              type="text"
+              value={businessModel}
+              onChange={(e) => setBusinessModel(e.target.value)}
+              placeholder="e.g. Retainer, Subscription SaaS, Local Service, Direct Retail"
+              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Section 2: Business Identity */}
       <section className="rounded-xl border border-[#e4e7ec] bg-white p-6">
-        <h3 className="text-base font-semibold text-[#14171a]">1. Business Identity &amp; Domain</h3>
+        <h3 className="text-base font-semibold text-[#14171a]">2. Business Identity &amp; Domain</h3>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <div>
             <label className="block text-xs font-semibold text-[#344054]">Business Display Name *</label>
@@ -437,7 +721,7 @@ export function ClientOnboardingWizard({
               required
               value={businessName}
               onChange={(e) => handleBusinessNameChange(e.target.value)}
-              placeholder="e.g. Blue Ridge Lawns"
+              placeholder="e.g. Summit Peak Builders"
               className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
             />
           </div>
@@ -451,7 +735,7 @@ export function ClientOnboardingWizard({
                 setSlugTouched(true);
                 setClientId(e.target.value.toLowerCase());
               }}
-              placeholder="blue-ridge-lawns"
+              placeholder="summit-peak-builders"
               className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] font-mono px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
             />
           </div>
@@ -461,7 +745,7 @@ export function ClientOnboardingWizard({
               type="text"
               value={legalName}
               onChange={(e) => setLegalName(e.target.value)}
-              placeholder="e.g. Blue Ridge Lawns LLC"
+              placeholder="Optional legal entity"
               className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
             />
           </div>
@@ -472,7 +756,7 @@ export function ClientOnboardingWizard({
               required
               value={primaryDomain}
               onChange={(e) => setPrimaryDomain(e.target.value)}
-              placeholder="blueridgelawns.com"
+              placeholder="examplebusiness.com"
               className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
             />
           </div>
@@ -482,7 +766,7 @@ export function ClientOnboardingWizard({
               type="text"
               value={tagline}
               onChange={(e) => setTagline(e.target.value)}
-              placeholder="Residential Lawn Care & Custom Stonework"
+              placeholder={activePreset.taglineTemplate}
               className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
             />
           </div>
@@ -493,12 +777,12 @@ export function ClientOnboardingWizard({
                 type="number"
                 value={establishedYear}
                 onChange={(e) => setEstablishedYear(e.target.value)}
-                placeholder="2018"
+                placeholder="2020"
                 className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#344054]">License Number</label>
+              <label className="block text-xs font-semibold text-[#344054]">Registration / License #</label>
               <input
                 type="text"
                 value={licenseNumber}
@@ -517,16 +801,133 @@ export function ClientOnboardingWizard({
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Describe the services, neighborhoods served, and core strengths."
+              placeholder="Describe what the business offers, who it serves, and key differentiators."
               className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
             />
           </div>
         </div>
       </section>
 
-      {/* Section 2: Contact & Lead Handling */}
+      {/* Optional Web App Spec Section */}
+      {projectType === 'web-application' ? (
+        <section className="rounded-xl border border-[#e4e7ec] bg-white p-6 space-y-5">
+          <div>
+            <h3 className="text-base font-semibold text-[#14171a]">
+              3. Web Application Architecture &amp; Modules
+            </h3>
+            <p className="mt-1 text-xs text-[#525c68]">
+              Select UI modules to prototype on the dedicated <span className="font-mono">/app</span> route and homepage blueprint section.
+            </p>
+          </div>
+
+          <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-xs text-amber-950">
+            <p className="font-semibold">Honest Static Prototype Scope</p>
+            <p className="mt-1">
+              Static exports render interactive UI preview layouts, sample records, and architecture specs. Persistent database writes, user authentication sessions, and transactional email delivery are not bundled and require connecting external backend/DB/auth/email services.
+            </p>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <div>
+              <label className="block text-xs font-semibold text-[#344054]">Application Title</label>
+              <input
+                type="text"
+                value={appTitle}
+                onChange={(e) => setAppTitle(e.target.value)}
+                placeholder="Defaults to <Business Name> Web Application"
+                className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-[#344054]">
+                User Roles (comma-separated)
+              </label>
+              <input
+                type="text"
+                value={primaryRolesInput}
+                onChange={(e) => setPrimaryRolesInput(e.target.value)}
+                placeholder="Customer, Operator, Admin"
+                className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-xs font-semibold text-[#344054]">Application Summary</label>
+              <textarea
+                rows={2}
+                value={appSummary}
+                onChange={(e) => setAppSummary(e.target.value)}
+                placeholder="Describe core workflows, dashboards, or portal interactions."
+                className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
+              />
+            </div>
+          </div>
+
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#525c68]">
+              Application Modules
+            </p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {APP_MODULE_PRESETS.map((mod) => {
+                const checked = selectedAppModules.includes(mod.kind);
+                return (
+                  <label
+                    key={mod.kind}
+                    className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 text-xs ${
+                      checked
+                        ? 'border-[#1b4332] bg-[#1b4332]/5'
+                        : 'border-[#e4e7ec] bg-[#f9fafb]'
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() => toggleAppModule(mod.kind)}
+                      className="mt-0.5 h-4 w-4 accent-[#1b4332]"
+                    />
+                    <div>
+                      <p className="font-semibold text-[#14171a]">{mod.name}</p>
+                      <p className="mt-0.5 text-[#525c68]">{mod.description}</p>
+                    </div>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#344054]">
+              Custom Module Names (comma-separated, optional)
+            </label>
+            <input
+              type="text"
+              value={customModuleNamesInput}
+              onChange={(e) => setCustomModuleNamesInput(e.target.value)}
+              placeholder="e.g. Inventory Tracker, Partner Onboarding"
+              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
+            />
+          </div>
+        </section>
+      ) : null}
+
+      {/* Contact & Lead Handling */}
       <section className="rounded-xl border border-[#e4e7ec] bg-white p-6">
-        <h3 className="text-base font-semibold text-[#14171a]">2. Contact &amp; Lead Handling</h3>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-base font-semibold text-[#14171a]">
+            {projectType === 'web-application' ? '4.' : '3.'} Contact, Location &amp; Lead Handling
+          </h3>
+          {!isStrictLandscaping ? (
+            <label className="flex items-center gap-2 text-xs font-medium text-[#344054]">
+              <input
+                type="checkbox"
+                checked={remoteBusiness}
+                onChange={(e) => setRemoteBusiness(e.target.checked)}
+                className="h-4 w-4 accent-[#1b4332]"
+              />
+              <span>Online / remote business (physical city/state optional)</span>
+            </label>
+          ) : null}
+        </div>
+
         <div className="mt-4 grid gap-4 md:grid-cols-3">
           <div>
             <label className="block text-xs font-semibold text-[#344054]">Public Phone *</label>
@@ -535,7 +936,7 @@ export function ClientOnboardingWizard({
               required
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="(828) 555-0190"
+              placeholder="(555) 234-5678"
               className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
             />
           </div>
@@ -566,41 +967,49 @@ export function ClientOnboardingWizard({
               type="text"
               value={street}
               onChange={(e) => setStreet(e.target.value)}
-              placeholder="Optional"
-              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
+              disabled={remoteBusiness}
+              placeholder={remoteBusiness ? 'Not required' : 'Optional'}
+              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm disabled:bg-[#f9fafb]"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#344054]">City *</label>
+            <label className="block text-xs font-semibold text-[#344054]">
+              City {isStrictLandscaping || !remoteBusiness ? '*' : '(Optional)'}
+            </label>
             <input
               type="text"
-              required
+              required={isStrictLandscaping || !remoteBusiness}
               value={city}
               onChange={(e) => setCity(e.target.value)}
-              placeholder="Asheville"
-              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
+              disabled={remoteBusiness}
+              placeholder="Austin"
+              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm disabled:bg-[#f9fafb]"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-[#344054]">State *</label>
+              <label className="block text-xs font-semibold text-[#344054]">
+                State {isStrictLandscaping || !remoteBusiness ? '*' : '(Opt.)'}
+              </label>
               <input
                 type="text"
-                required
+                required={isStrictLandscaping || !remoteBusiness}
                 value={stateCode}
                 onChange={(e) => setStateCode(e.target.value)}
-                placeholder="NC"
-                className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
+                disabled={remoteBusiness}
+                placeholder="TX"
+                className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm disabled:bg-[#f9fafb]"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#344054]">ZIP Code</label>
+              <label className="block text-xs font-semibold text-[#344054]">ZIP / Postal</label>
               <input
                 type="text"
                 value={postalCode}
                 onChange={(e) => setPostalCode(e.target.value)}
-                placeholder="28801"
-                className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
+                disabled={remoteBusiness}
+                placeholder="78701"
+                className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm disabled:bg-[#f9fafb]"
               />
             </div>
           </div>
@@ -610,28 +1019,32 @@ export function ClientOnboardingWizard({
           <p className="text-xs font-semibold uppercase tracking-wider text-[#525c68]">
             Lead Capture Handling Mode
           </p>
+          <div className="mt-3 rounded-lg border border-[#e4e7ec] bg-[#f9fafb] p-3 text-xs text-[#344054]">
+            <strong>Email &amp; Inbox Status:</strong> Halden Studio generates contact UI and <span className="font-mono">/api/leads</span> validation handlers, but does not bundle email hosting, client mailboxes, or an active SMTP/Resend transport. Use WhatsApp for zero-config delivery or connect an external email API / webhook for inbox forwarding.
+          </div>
+
           <div className="mt-3 grid gap-3 md:grid-cols-4">
             {(
               [
                 {
                   mode: 'whatsapp',
-                  title: 'WhatsApp (Recommended)',
-                  desc: 'Pre-filled message opens WhatsApp directly to client number. No email provider needed.',
+                  title: 'WhatsApp Direct',
+                  desc: 'Opens pre-filled inquiry summary directly in WhatsApp.',
                 },
                 {
                   mode: 'both',
-                  title: 'WhatsApp + Email Form',
-                  desc: 'Lets website visitors toggle between WhatsApp and online estimate form.',
+                  title: 'WhatsApp + Web Form',
+                  desc: 'Visitors toggle between WhatsApp and online inquiry form.',
                 },
                 {
                   mode: 'email',
-                  title: 'Email / Webhook Form',
-                  desc: 'Submits leads to Cloudflare Pages /api/leads routing.',
+                  title: 'Online Inquiry Form',
+                  desc: 'Submits structured JSON to /api/leads (requires webhook or email adapter).',
                 },
                 {
                   mode: 'manual',
-                  title: 'Manual Phone & Email',
-                  desc: 'Shows direct click-to-call and email instructions without form.',
+                  title: 'Direct Call & Email',
+                  desc: 'Click-to-call and email link without an interactive form.',
                 },
               ] as const
             ).map((opt) => (
@@ -651,6 +1064,21 @@ export function ClientOnboardingWizard({
             ))}
           </div>
 
+          {!isStrictLandscaping ? (
+            <div className="mt-4 max-w-sm">
+              <label className="block text-xs font-semibold text-[#344054]">
+                Primary Inquiry CTA Button Label
+              </label>
+              <input
+                type="text"
+                value={inquiryCtaLabel}
+                onChange={(e) => setInquiryCtaLabel(e.target.value)}
+                placeholder={activePreset.inquiryCtaLabel}
+                className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
+              />
+            </div>
+          ) : null}
+
           {leadMode === 'whatsapp' || leadMode === 'both' ? (
             <div className="mt-4 grid gap-4 md:grid-cols-2">
               <div>
@@ -662,12 +1090,9 @@ export function ClientOnboardingWizard({
                   required
                   value={whatsappNumber}
                   onChange={(e) => setWhatsappNumber(e.target.value)}
-                  placeholder="+1 (828) 555-0190"
-                  className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
+                  placeholder="+1 (555) 234-5678"
+                  className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
                 />
-                <p className="mt-1 text-xs text-[#525c68]">
-                  Used strictly on this client&rsquo;s site; kept separate from Halden Studio numbers.
-                </p>
               </div>
               <div>
                 <label className="block text-xs font-semibold text-[#344054]">
@@ -678,7 +1103,7 @@ export function ClientOnboardingWizard({
                   value={whatsappPrefillIntro}
                   onChange={(e) => setWhatsappPrefillIntro(e.target.value)}
                   placeholder="Optional greeting line"
-                  className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
+                  className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
                 />
               </div>
             </div>
@@ -693,21 +1118,21 @@ export function ClientOnboardingWizard({
                 type="text"
                 value={manualInstructions}
                 onChange={(e) => setManualInstructions(e.target.value)}
-                placeholder="Call our office line between 8 AM and 5 PM to book a walkthrough."
-                className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
+                placeholder="Call our office during business hours or send an email directly."
+                className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
               />
             </div>
           ) : null}
         </div>
       </section>
 
-      {/* Section 3: Structure, Service Areas & Branding */}
-      <section className="rounded-xl border border-[#e4e7ec] bg-white p-6">
+      {/* Structure, Sections, Typography & Branding */}
+      <section className="rounded-xl border border-[#e4e7ec] bg-white p-6 space-y-6">
         <h3 className="text-base font-semibold text-[#14171a]">
-          3. Website Structure, Service Areas &amp; Brand Colors
+          {projectType === 'web-application' ? '5.' : '4.'} Pages, Sections, Typography &amp; Colors
         </h3>
 
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-2">
           <button
             type="button"
             onClick={() => setStructureMode('single-page')}
@@ -719,7 +1144,7 @@ export function ClientOnboardingWizard({
           >
             <p className="text-sm font-semibold text-[#14171a]">Single-Page Website</p>
             <p className="mt-1 text-xs text-[#525c68]">
-              All enabled sections on `/` with smooth anchor navigation (`#services`, `#estimate`). Ideal for Starter launches.
+              Renders enabled sections vertically on `/` with smooth anchor links.
             </p>
           </button>
 
@@ -732,20 +1157,22 @@ export function ClientOnboardingWizard({
                 : 'border-[#e4e7ec] hover:border-[#cfd4dc]'
             }`}
           >
-            <p className="text-sm font-semibold text-[#14171a]">Multi-Page Static Website</p>
+            <p className="text-sm font-semibold text-[#14171a]">Multi-Page Static Site</p>
             <p className="mt-1 text-xs text-[#525c68]">
-              Separate SEO-optimized routes (`/`, `/about`, `/services`, `/services/&lt;id&gt;`, `/contact`, `/estimate`).
+              Separate static routes including `/about`, `/services`, `/pricing`, `/faq`, `/contact`, and custom pages editable later in workspace.
             </p>
           </button>
         </div>
 
         {structureMode === 'multi-page' ? (
-          <div className="mt-4 rounded-lg border border-[#e4e7ec] bg-[#f9fafb] p-4">
+          <div className="rounded-lg border border-[#e4e7ec] bg-[#f9fafb] p-4">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#525c68]">
-              Enabled Static Pages
+              Enabled Multi-Page Routes
             </p>
             <div className="mt-3 grid gap-2 sm:grid-cols-3">
-              {MULTI_PAGE_OPTIONS.map((page) => (
+              {MULTI_PAGE_OPTIONS.filter(
+                (opt) => !opt.appOnly || projectType === 'web-application'
+              ).map((page) => (
                 <label key={page.key} className="flex items-center gap-2 text-sm text-[#14171a]">
                   <input
                     type="checkbox"
@@ -766,30 +1193,58 @@ export function ClientOnboardingWizard({
                 onChange={(e) => setGenerateServiceDetailPages(e.target.checked)}
                 className="h-4 w-4 rounded border-[#d0d5dd] accent-[#1b4332]"
               />
-              <span>Generate dedicated detail routes for each service (`/services/&lt;id&gt;`)</span>
+              <span>Generate detail pages for each offering (`/services/&lt;id&gt;`)</span>
             </label>
           </div>
         ) : null}
 
-        <div className="mt-5 grid gap-4 md:grid-cols-3">
+        {!isStrictLandscaping ? (
+          <div className="rounded-lg border border-[#e4e7ec] bg-[#f9fafb] p-4">
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#525c68]">
+              Initial Homepage / Layout Sections (Customizable &amp; Reorderable in Workspace)
+            </p>
+            <div className="mt-3 grid gap-2 sm:grid-cols-3">
+              {ALL_SECTION_DEFINITIONS.filter((s) => {
+                if (s.key === 'seasonal' && selectedPresetId !== US_LANDSCAPING_INDUSTRY_ID) return false;
+                if (s.key === 'appBlueprint' && projectType !== 'web-application') return false;
+                return true;
+              }).map((sectionDef) => (
+                <label key={sectionDef.key} className="flex items-center gap-2 text-xs text-[#14171a]">
+                  <input
+                    type="checkbox"
+                    checked={enabledSections.includes(sectionDef.key)}
+                    onChange={() => toggleSection(sectionDef.key)}
+                    className="h-4 w-4 rounded border-[#d0d5dd] accent-[#1b4332]"
+                  />
+                  <span>{sectionDef.label}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        {/* Service Area / Primary Location */}
+        <div className="grid gap-4 md:grid-cols-3">
           <div>
-            <label className="block text-xs font-semibold text-[#344054]">Primary Service Area *</label>
+            <label className="block text-xs font-semibold text-[#344054]">
+              Primary Market / Location
+            </label>
             <input
               type="text"
               value={areaName}
               onChange={(e) => setAreaName(e.target.value)}
-              placeholder="Defaults to City above"
-              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
+              placeholder={remoteBusiness ? 'Optional (e.g. North America)' : 'Defaults to City above'}
+              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#344054]">Area State / Region</label>
+            <label className="block text-xs font-semibold text-[#344054]">Region / State</label>
             <input
               type="text"
               value={areaState}
               onChange={(e) => setAreaState(e.target.value)}
-              placeholder="Defaults to State above"
-              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
+              placeholder="Optional"
+              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
             />
           </div>
           <div>
@@ -798,43 +1253,56 @@ export function ClientOnboardingWizard({
               type="text"
               value={areaZips}
               onChange={(e) => setAreaZips(e.target.value)}
-              placeholder="28801, 28803"
-              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
+              placeholder="Optional"
+              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
             />
           </div>
         </div>
 
-        <div className="mt-5 grid gap-4 md:grid-cols-3">
+        {/* Colors & Typography */}
+        <div className="grid gap-4 md:grid-cols-3">
           <div>
-            <label className="block text-xs font-semibold text-[#344054]">Primary Brand Color</label>
+            <label className="block text-xs font-semibold text-[#344054]">Primary Color</label>
             <div className="mt-1.5 flex items-center gap-2">
               <input
                 type="color"
                 value={primaryColor}
-                onChange={(e) => setPrimaryColor(e.target.value)}
+                onChange={(e) => {
+                  setColorsTouched(true);
+                  setPrimaryColor(e.target.value);
+                }}
                 className="h-9 w-12 cursor-pointer rounded border border-[#d0d5dd]"
               />
               <input
                 type="text"
                 value={primaryColor}
-                onChange={(e) => setPrimaryColor(e.target.value)}
+                onChange={(e) => {
+                  setColorsTouched(true);
+                  setPrimaryColor(e.target.value);
+                }}
                 className="w-full rounded-lg border border-[#d0d5dd] font-mono px-3 py-2 text-sm"
               />
             </div>
           </div>
           <div>
-            <label className="block text-xs font-semibold text-[#344054]">Secondary Brand Color</label>
+            <label className="block text-xs font-semibold text-[#344054]">Secondary Color</label>
             <div className="mt-1.5 flex items-center gap-2">
               <input
                 type="color"
                 value={secondaryColor}
-                onChange={(e) => setSecondaryColor(e.target.value)}
+                onChange={(e) => {
+                  setColorsTouched(true);
+                  setSecondaryColor(e.target.value);
+                }}
                 className="h-9 w-12 cursor-pointer rounded border border-[#d0d5dd]"
               />
               <input
                 type="text"
                 value={secondaryColor}
-                onChange={(e) => setSecondaryColor(e.target.value)}
+                onChange={(e) => {
+                  setColorsTouched(true);
+                  setSecondaryColor(e.target.value);
+                }}
                 className="w-full rounded-lg border border-[#d0d5dd] font-mono px-3 py-2 text-sm"
               />
             </div>
@@ -845,20 +1313,83 @@ export function ClientOnboardingWizard({
               <input
                 type="color"
                 value={accentColor}
-                onChange={(e) => setAccentColor(e.target.value)}
+                onChange={(e) => {
+                  setColorsTouched(true);
+                  setAccentColor(e.target.value);
+                }}
                 className="h-9 w-12 cursor-pointer rounded border border-[#d0d5dd]"
               />
               <input
                 type="text"
                 value={accentColor}
-                onChange={(e) => setAccentColor(e.target.value)}
+                onChange={(e) => {
+                  setColorsTouched(true);
+                  setAccentColor(e.target.value);
+                }}
                 className="w-full rounded-lg border border-[#d0d5dd] font-mono px-3 py-2 text-sm"
               />
             </div>
           </div>
         </div>
 
-        <div className="mt-5 grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 md:grid-cols-4">
+          <div>
+            <label className="block text-xs font-semibold text-[#344054]">Typography Pairing</label>
+            <select
+              value={fontPairingId}
+              onChange={(e) => setFontPairingId(e.target.value)}
+              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] bg-white px-3 py-2 text-sm"
+            >
+              {FONT_PAIRING_PRESETS.map((preset) => (
+                <option key={preset.id} value={preset.id}>
+                  {preset.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#344054]">Type Scale</label>
+            <select
+              value={fontScale}
+              onChange={(e) => setFontScale(e.target.value as 'compact' | 'standard' | 'relaxed')}
+              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] bg-white px-3 py-2 text-sm"
+            >
+              <option value="compact">Compact (App / Dense)</option>
+              <option value="standard">Standard</option>
+              <option value="relaxed">Relaxed (Editorial)</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#344054]">Corner Radius</label>
+            <select
+              value={borderRadius}
+              onChange={(e) =>
+                setBorderRadius(e.target.value as 'none' | 'sm' | 'md' | 'lg' | 'full')
+              }
+              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] bg-white px-3 py-2 text-sm"
+            >
+              <option value="none">Sharp (0px)</option>
+              <option value="sm">Subtle (4px)</option>
+              <option value="md">Balanced (8px)</option>
+              <option value="lg">Rounded (14px)</option>
+              <option value="full">Pill / Soft</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#344054]">Color Mode</label>
+            <select
+              value={colorMode}
+              onChange={(e) => setColorMode(e.target.value as 'light' | 'dark' | 'system')}
+              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] bg-white px-3 py-2 text-sm"
+            >
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+              <option value="system">System</option>
+            </select>
+          </div>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2">
           <div className="md:col-span-2">
             <label className="block text-xs font-semibold text-[#344054]">
               Company Story / About Section (min 20 chars if provided)
@@ -868,7 +1399,7 @@ export function ClientOnboardingWizard({
               value={aboutStory}
               onChange={(e) => setAboutStory(e.target.value)}
               placeholder="Optional background story for the About page or section."
-              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
+              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
             />
           </div>
           <div>
@@ -878,7 +1409,7 @@ export function ClientOnboardingWizard({
               value={seoTitle}
               onChange={(e) => setSeoTitle(e.target.value)}
               placeholder="Auto-generated if left blank"
-              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
+              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
             />
           </div>
           <div>
@@ -888,16 +1419,16 @@ export function ClientOnboardingWizard({
               value={seoDescription}
               onChange={(e) => setSeoDescription(e.target.value)}
               placeholder="Auto-generated if left blank"
-              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
+              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
             />
           </div>
         </div>
       </section>
 
-      {/* Section 4: Brand & Website Images */}
+      {/* Brand & Website Images */}
       <section className="rounded-xl border border-[#e4e7ec] bg-white p-6">
         <h3 className="text-base font-semibold text-[#14171a]">
-          4. Brand &amp; Website Images (Optional)
+          {projectType === 'web-application' ? '6.' : '5.'} Brand &amp; Website Images (Optional)
         </h3>
         <p className="mt-1 text-xs text-[#525c68]">
           Upload PNG, JPEG, WebP, or SVG images (max 2 MB each). Files are stored under{' '}
@@ -909,10 +1440,10 @@ export function ClientOnboardingWizard({
           {(
             [
               { slot: 'logo', label: 'Business Logo', hint: 'Header & schema.org logo' },
-              { slot: 'hero', label: 'Hero Banner Image', hint: 'Main homepage showcase photo' },
-              { slot: 'service', label: 'Primary Service Image', hint: 'Attached to first service card' },
-              { slot: 'gallery', label: 'Featured Gallery Project', hint: 'Enables Projects / Gallery showcase' },
-              { slot: 'team', label: 'Team / About Photo', hint: 'Enables About section team photo' },
+              { slot: 'hero', label: 'Hero Banner Image', hint: 'Main homepage showcase visual' },
+              { slot: 'service', label: 'Primary Offering Image', hint: 'Attached to first offering card' },
+              { slot: 'gallery', label: 'Featured Showcase Image', hint: 'Enables Showcase / Gallery section' },
+              { slot: 'team', label: 'Team / About Photo', hint: 'Enables About section photography' },
               { slot: 'og', label: 'Open Graph Share Image', hint: 'Social link preview (og:image)' },
             ] as const
           ).map((item) => {
@@ -964,14 +1495,14 @@ export function ClientOnboardingWizard({
                       type="text"
                       value={galleryTitle}
                       onChange={(e) => setGalleryTitle(e.target.value)}
-                      placeholder="Project title (optional)"
+                      placeholder="Showcase title (optional)"
                       className="w-full rounded border border-[#d0d5dd] bg-white px-2.5 py-1 text-xs"
                     />
                     <input
                       type="text"
                       value={galleryCategory}
                       onChange={(e) => setGalleryCategory(e.target.value)}
-                      placeholder="Category (e.g. Hardscaping)"
+                      placeholder="Category"
                       className="w-full rounded border border-[#d0d5dd] bg-white px-2.5 py-1 text-xs"
                     />
                   </div>
@@ -994,16 +1525,18 @@ export function ClientOnboardingWizard({
         </div>
       </section>
 
-      {/* Section 5: Package & Payment Metadata */}
+      {/* Package & Billing Metadata */}
       <section className="rounded-xl border border-[#e4e7ec] bg-white p-6">
-        <h3 className="text-base font-semibold text-[#14171a]">5. Package &amp; Billing Status (Admin Only)</h3>
+        <h3 className="text-base font-semibold text-[#14171a]">
+          {projectType === 'web-application' ? '7.' : '6.'} Package &amp; Billing Status (Admin Only)
+        </h3>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <div>
             <label className="block text-xs font-semibold text-[#344054]">Client Package Tier</label>
             <select
               value={packageTier}
               onChange={(e) => setPackageTier(e.target.value as ClientPackageTier)}
-              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] bg-white px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
+              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] bg-white px-3 py-2 text-sm"
             >
               <option value="starter">Starter</option>
               <option value="growth">Growth</option>
@@ -1015,7 +1548,7 @@ export function ClientOnboardingWizard({
             <select
               value={paymentStatus}
               onChange={(e) => setPaymentStatus(e.target.value as ClientPaymentStatus)}
-              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] bg-white px-3 py-2 text-sm focus:border-[#1b4332] focus:outline-none"
+              className="mt-1.5 w-full rounded-lg border border-[#d0d5dd] bg-white px-3 py-2 text-sm"
             >
               <option value="pending">Pending</option>
               <option value="paid">Paid</option>
@@ -1040,7 +1573,7 @@ export function ClientOnboardingWizard({
           className="rounded-lg bg-[#1b4332] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#143326] disabled:opacity-60"
         >
           {submitting
-            ? (submitStatusText ?? 'Generating Client...')
+            ? (submitStatusText ?? 'Generating Project...')
             : 'Generate Configuration & Create Client'}
         </button>
       </div>

@@ -3,6 +3,21 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Container, Heading, Link as CoreLink, Section, ThemeProvider } from '@halden-studio/core';
 import {
+  BusinessAboutSection,
+  BusinessAppBlueprintSection,
+  BusinessAreasSection,
+  BusinessContactSection,
+  BusinessCustomBlocksSection,
+  BusinessFaqSection,
+  BusinessGallerySection,
+  BusinessHeroSection,
+  BusinessOfferingDetailSection,
+  BusinessOfferingsSection,
+  BusinessPricingSection,
+  BusinessStatsSection,
+  BusinessTestimonialsSection,
+  BusinessTrustBarSection,
+  isLandscapingIndustryConfig,
   LandscapingAboutSection,
   LandscapingContactSection,
   LandscapingGallerySection,
@@ -93,11 +108,16 @@ export default async function ClientPreviewPage({
     );
   }
 
+  const isLandscaping = isLandscapingIndustryConfig(config);
   const { leadRouting: _leadRouting, ...publicContact } = config.contact;
   const isMulti = config.website.structure?.mode === 'multi-page';
+  const servicesPage = config.website.structure?.pages.find(
+    (page) => page.enabled && page.key === 'services'
+  );
+  const servicesBaseRoute = servicesPage?.path && servicesPage.path !== '/' ? servicesPage.path : '/services';
   const serviceDetailBasePath =
     isMulti && config.website.structure?.generateServiceDetailPages !== false
-      ? rewriteHrefForPreview(clientId, '/services')
+      ? rewriteHrefForPreview(clientId, servicesBaseRoute)
       : undefined;
   const estimateHref = rewriteHrefForPreview(
     clientId,
@@ -183,6 +203,22 @@ export default async function ClientPreviewPage({
       : undefined,
   }));
 
+  const rewrittenCustomBlocks = config.website.sections.customBlocks?.map((block) => ({
+    ...block,
+    image: block.image
+      ? {
+          ...block.image,
+          src: rewriteAssetSrcForPreview(clientId, block.image.src),
+        }
+      : undefined,
+    cta: block.cta
+      ? {
+          ...block.cta,
+          href: rewriteHrefForPreview(clientId, block.cta.href),
+        }
+      : undefined,
+  }));
+
   return (
     <ThemeProvider theme={config.branding}>
       <div className="flex min-h-screen flex-col bg-brand-background font-body text-brand-text">
@@ -250,22 +286,38 @@ export default async function ClientPreviewPage({
         <main className="flex-1">
           {route.kind === 'service-detail' ? (
             <>
-              <LandscapingServiceDetailSection
-                service={
-                  rewrittenServices.find((s) => s.id === route.service.id) ??
-                  route.service
-                }
-                otherServices={rewrittenServices.filter((s) => s.id !== route.service.id)}
-                serviceAreas={config.serviceAreas}
-                servicesIndexHref={rewriteHrefForPreview(clientId, '/services')}
-                estimateHref={estimateHref}
-                serviceBasePath={rewriteHrefForPreview(clientId, '/services')}
-              />
+              {isLandscaping ? (
+                <LandscapingServiceDetailSection
+                  service={
+                    rewrittenServices.find((s) => s.id === route.service.id) ??
+                    route.service
+                  }
+                  otherServices={rewrittenServices.filter((s) => s.id !== route.service.id)}
+                  serviceAreas={config.serviceAreas}
+                  servicesIndexHref={rewriteHrefForPreview(clientId, servicesBaseRoute)}
+                  estimateHref={estimateHref}
+                  serviceBasePath={rewriteHrefForPreview(clientId, servicesBaseRoute)}
+                />
+              ) : (
+                <BusinessOfferingDetailSection
+                  service={
+                    rewrittenServices.find((s) => s.id === route.service.id) ??
+                    route.service
+                  }
+                  otherServices={rewrittenServices.filter((s) => s.id !== route.service.id)}
+                  serviceAreas={config.serviceAreas}
+                  servicesIndexHref={rewriteHrefForPreview(clientId, servicesBaseRoute)}
+                  inquiryHref={estimateHref}
+                  serviceBasePath={rewriteHrefForPreview(clientId, servicesBaseRoute)}
+                />
+              )}
               {config.website.features.enableLeadForm ? (
                 <PreviewEstimateSection
                   businessName={config.business.displayName}
                   contact={publicContact}
-                  conversion={config.industryConfig.conversion}
+                  conversion={isLandscaping ? config.industryConfig.conversion : undefined}
+                  services={rewrittenServices}
+                  inquiryConfig={config.website.sections.inquiryConfig}
                 />
               ) : null}
             </>
@@ -273,7 +325,8 @@ export default async function ClientPreviewPage({
             route.sections.map((section, idx) => {
               switch (section) {
                 case 'hero':
-                  return rewrittenHero ? (
+                  if (!rewrittenHero) return null;
+                  return isLandscaping ? (
                     <LandscapingHeroSection
                       key={`${section}-${idx}`}
                       business={config.business}
@@ -284,17 +337,39 @@ export default async function ClientPreviewPage({
                       heroImage={rewrittenHero.backgroundImage}
                       trustSignals={config.industryConfig.trustSignals}
                     />
-                  ) : null;
+                  ) : (
+                    <BusinessHeroSection
+                      key={`${section}-${idx}`}
+                      business={config.business}
+                      headline={rewrittenHero.headline}
+                      subheadline={rewrittenHero.subheadline}
+                      primaryCta={rewrittenHero.primaryCta}
+                      secondaryCta={rewrittenHero.secondaryCta}
+                      heroImage={rewrittenHero.backgroundImage}
+                    />
+                  );
                 case 'trustSignals':
-                  return (
+                  return isLandscaping ? (
                     <LandscapingTrustBarSection
                       key={`${section}-${idx}`}
                       business={config.business}
                       trustSignals={config.industryConfig.trustSignals}
                     />
+                  ) : (
+                    <BusinessTrustBarSection
+                      key={`${section}-${idx}`}
+                      config={config.website.sections.trustBar}
+                    />
+                  );
+                case 'stats':
+                  return (
+                    <BusinessStatsSection
+                      key={`${section}-${idx}`}
+                      config={config.website.sections.stats}
+                    />
                   );
                 case 'about':
-                  return (
+                  return isLandscaping ? (
                     <LandscapingAboutSection
                       key={`${section}-${idx}`}
                       business={config.business}
@@ -302,55 +377,124 @@ export default async function ClientPreviewPage({
                       trustSignals={config.industryConfig.trustSignals}
                       ctaHref={estimateHref}
                     />
+                  ) : (
+                    <BusinessAboutSection
+                      key={`${section}-${idx}`}
+                      about={rewrittenAbout}
+                      businessName={config.business.displayName}
+                    />
                   );
                 case 'services':
-                  return (
+                  return isLandscaping ? (
                     <LandscapingServicesSection
                       key={`${section}-${idx}`}
                       services={rewrittenServices}
                       config={config.industryConfig.services}
                       serviceDetailBasePath={serviceDetailBasePath}
                     />
+                  ) : (
+                    <BusinessOfferingsSection
+                      key={`${section}-${idx}`}
+                      services={rewrittenServices}
+                      config={config.website.sections.offeringsConfig}
+                      serviceDetailBasePath={serviceDetailBasePath}
+                    />
+                  );
+                case 'pricing':
+                  return (
+                    <BusinessPricingSection
+                      key={`${section}-${idx}`}
+                      config={config.website.sections.pricing}
+                    />
                   );
                 case 'seasonal':
-                  return (
+                  return isLandscaping ? (
                     <LandscapingSeasonalSection
                       key={`${section}-${idx}`}
                       highlights={config.industryConfig.services.seasonalHighlights}
                     />
-                  );
+                  ) : null;
                 case 'gallery':
-                  return config.website.features.enableGallery ? (
+                  if (!config.website.features.enableGallery) return null;
+                  return isLandscaping ? (
                     <LandscapingGallerySection
                       key={`${section}-${idx}`}
                       gallery={rewrittenGallery}
                       config={config.industryConfig.gallery}
                     />
-                  ) : null;
+                  ) : (
+                    <BusinessGallerySection
+                      key={`${section}-${idx}`}
+                      items={rewrittenGallery}
+                      config={config.website.sections.galleryConfig}
+                    />
+                  );
                 case 'serviceAreas':
-                  return (
+                  return isLandscaping ? (
                     <LandscapingServiceAreasSection
                       key={`${section}-${idx}`}
                       serviceAreas={config.serviceAreas}
                       config={config.industryConfig.serviceAreas}
                     />
+                  ) : (
+                    <BusinessAreasSection
+                      key={`${section}-${idx}`}
+                      serviceAreas={config.serviceAreas}
+                      config={config.website.sections.areasConfig}
+                    />
                   );
                 case 'testimonials':
-                  return config.website.features.enableTestimonials ? (
+                  if (!config.website.features.enableTestimonials) return null;
+                  return isLandscaping ? (
                     <LandscapingTestimonialsSection
                       key={`${section}-${idx}`}
                       testimonials={config.testimonials}
                       config={config.industryConfig.testimonials}
                     />
-                  ) : null;
-                case 'contact':
+                  ) : (
+                    <BusinessTestimonialsSection
+                      key={`${section}-${idx}`}
+                      testimonials={config.testimonials}
+                      config={config.website.sections.testimonialsConfig}
+                    />
+                  );
+                case 'faq':
                   return (
+                    <BusinessFaqSection
+                      key={`${section}-${idx}`}
+                      config={config.website.sections.faq}
+                    />
+                  );
+                case 'customBlocks':
+                  return (
+                    <BusinessCustomBlocksSection
+                      key={`${section}-${idx}`}
+                      blocks={rewrittenCustomBlocks}
+                    />
+                  );
+                case 'appBlueprint':
+                  return (
+                    <BusinessAppBlueprintSection
+                      key={`${section}-${idx}`}
+                      spec={config.applicationSpec}
+                    />
+                  );
+                case 'contact':
+                  return isLandscaping ? (
                     <LandscapingContactSection
                       key={`${section}-${idx}`}
                       business={config.business}
                       contact={publicContact}
                       serviceAreas={config.serviceAreas}
                       estimateHref={estimateHref}
+                    />
+                  ) : (
+                    <BusinessContactSection
+                      key={`${section}-${idx}`}
+                      business={config.business}
+                      contact={publicContact}
+                      serviceAreas={config.serviceAreas}
+                      inquiryHref={estimateHref}
                     />
                   );
                 case 'estimate':
@@ -359,9 +503,13 @@ export default async function ClientPreviewPage({
                       key={`${section}-${idx}`}
                       businessName={config.business.displayName}
                       contact={publicContact}
-                      conversion={config.industryConfig.conversion}
+                      conversion={isLandscaping ? config.industryConfig.conversion : undefined}
+                      services={rewrittenServices}
+                      inquiryConfig={config.website.sections.inquiryConfig}
                     />
                   ) : null;
+                default:
+                  return null;
               }
             })
           )}

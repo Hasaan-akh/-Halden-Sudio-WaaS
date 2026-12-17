@@ -1,11 +1,13 @@
+import { isLandscapingIndustryConfig } from '@halden-studio/industries';
 import type {
   ServiceItem,
   WebsitePageConfig,
   WebsitePageKey,
 } from '@halden-studio/shared-types';
 import {
+  SECTION_REGISTRY,
   resolveEnabledSections,
-  type LandscapingSectionType,
+  type SupportedSectionType,
 } from '../components/sections/SectionRenderer';
 import type { SupportedClientConfig } from './client-config';
 
@@ -15,7 +17,7 @@ export type ResolvedSiteRoute =
       path: string;
       slugSegments: string[];
       page: WebsitePageConfig;
-      sections: LandscapingSectionType[];
+      sections: SupportedSectionType[];
     }
   | {
       kind: 'service-detail';
@@ -49,17 +51,37 @@ function splitPathToSegments(routePath: string): string[] {
 
 export function resolveSectionsForPageKey(
   config: SupportedClientConfig,
-  pageKey: WebsitePageKey
-): LandscapingSectionType[] {
+  pageKey: WebsitePageKey,
+  explicitSections?: string[]
+): SupportedSectionType[] {
+  if (explicitSections && explicitSections.length > 0) {
+    return explicitSections.filter((key): key is SupportedSectionType =>
+      Object.prototype.hasOwnProperty.call(SECTION_REGISTRY, key)
+    );
+  }
+
   const { features, sections } = config.website;
-  const candidate: LandscapingSectionType[] = [];
+  const candidate: SupportedSectionType[] = [];
 
   switch (pageKey) {
     case 'home': {
       if (sections.hero) candidate.push('hero');
-      candidate.push('trustSignals', 'services', 'serviceAreas');
+      candidate.push('trustSignals');
+      if (sections.stats && sections.stats.items.length > 0) {
+        candidate.push('stats');
+      }
+      candidate.push('services');
+      if (config.applicationSpec) {
+        candidate.push('appBlueprint');
+      }
+      if (config.serviceAreas.length > 0) {
+        candidate.push('serviceAreas');
+      }
       if (features.enableTestimonials && config.testimonials.length > 0) {
         candidate.push('testimonials');
+      }
+      if (sections.customBlocks && sections.customBlocks.length > 0) {
+        candidate.push('customBlocks');
       }
       if (features.enableLeadForm) {
         candidate.push('estimate');
@@ -67,14 +89,37 @@ export function resolveSectionsForPageKey(
       break;
     }
     case 'about': {
-      candidate.push('about', 'trustSignals', 'serviceAreas');
+      candidate.push('about', 'trustSignals');
+      if (config.serviceAreas.length > 0) {
+        candidate.push('serviceAreas');
+      }
       if (features.enableLeadForm) {
         candidate.push('estimate');
       }
       break;
     }
     case 'services': {
-      candidate.push('services', 'seasonal');
+      candidate.push('services');
+      if (isLandscapingIndustryConfig(config)) {
+        candidate.push('seasonal');
+      }
+      if (sections.pricing && sections.pricing.tiers.length > 0) {
+        candidate.push('pricing');
+      }
+      if (features.enableLeadForm) {
+        candidate.push('estimate');
+      }
+      break;
+    }
+    case 'pricing': {
+      if (sections.pricing && sections.pricing.tiers.length > 0) {
+        candidate.push('pricing');
+      } else {
+        candidate.push('services');
+      }
+      if (sections.faq && sections.faq.items.length > 0) {
+        candidate.push('faq');
+      }
       if (features.enableLeadForm) {
         candidate.push('estimate');
       }
@@ -98,11 +143,42 @@ export function resolveSectionsForPageKey(
       }
       break;
     }
+    case 'faq': {
+      if (sections.faq && sections.faq.items.length > 0) {
+        candidate.push('faq');
+      }
+      candidate.push('contact');
+      break;
+    }
+    case 'app': {
+      if (config.applicationSpec) {
+        candidate.push('appBlueprint');
+      }
+      if (features.enableLeadForm) {
+        candidate.push('estimate');
+      }
+      break;
+    }
     case 'contact': {
-      candidate.push('contact', 'serviceAreas');
+      candidate.push('contact');
+      if (config.serviceAreas.length > 0) {
+        candidate.push('serviceAreas');
+      }
       break;
     }
     case 'estimate': {
+      if (features.enableLeadForm) {
+        candidate.push('estimate');
+      } else {
+        candidate.push('contact');
+      }
+      break;
+    }
+    default: {
+      if (sections.customBlocks && sections.customBlocks.length > 0) {
+        candidate.push('customBlocks');
+      }
+      candidate.push('services');
       if (features.enableLeadForm) {
         candidate.push('estimate');
       } else {
@@ -162,7 +238,7 @@ export function resolveConfiguredSiteRoutes(
       path: normalizedPath,
       slugSegments: splitPathToSegments(normalizedPath),
       page: { ...page, path: normalizedPath },
-      sections: resolveSectionsForPageKey(config, page.key),
+      sections: resolveSectionsForPageKey(config, page.key, page.sections),
     });
   }
 

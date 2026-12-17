@@ -4,9 +4,14 @@ import {
   formatZodIssues,
 } from '@halden-studio/config-schema';
 import {
+  generateGeneralClientConfig,
   generateLandscapingClientConfig,
-  validateLandscapingClientConfig,
+  US_LANDSCAPING_INDUSTRY_ID,
+  validateGeneralOnboardingInput,
   validateLandscapingOnboardingInput,
+  validateSupportedClientConfig,
+  type AnyClientConfig,
+  type GeneralOnboardingInput,
   type LandscapingOnboardingInput,
 } from '@halden-studio/industries';
 import {
@@ -180,9 +185,9 @@ export async function handleCreateClient(
       cloudflareProjectName?: unknown;
     };
 
-    let config;
+    let config: AnyClientConfig;
     if (body?.config) {
-      const check = validateLandscapingClientConfig(body.config);
+      const check = validateSupportedClientConfig(body.config);
       if (!check.success) {
         return Response.json(
           { error: 'Client configuration validation failed.', issues: check.issues },
@@ -191,15 +196,52 @@ export async function handleCreateClient(
       }
       config = check.data;
     } else {
-      const rawOnboarding = body?.onboarding ?? body;
-      const check = validateLandscapingOnboardingInput(rawOnboarding);
-      if (!check.success) {
-        return Response.json(
-          { error: 'Onboarding input validation failed.', issues: check.issues },
-          { status: 400 }
-        );
+      const rawOnboarding = (
+        typeof (body?.onboarding ?? body) === 'object' && (body?.onboarding ?? body) !== null
+          ? (body?.onboarding ?? body)
+          : {}
+      ) as Record<string, unknown>;
+      const requestedIndustry =
+        typeof rawOnboarding.industry === 'string' && rawOnboarding.industry.trim().length > 0
+          ? rawOnboarding.industry.trim()
+          : US_LANDSCAPING_INDUSTRY_ID;
+      const requestedProjectType =
+        typeof rawOnboarding.projectType === 'string' ? rawOnboarding.projectType.trim() : 'website';
+
+      if (
+        requestedIndustry === US_LANDSCAPING_INDUSTRY_ID &&
+        requestedProjectType !== 'web-application'
+      ) {
+        const check = validateLandscapingOnboardingInput({
+          ...rawOnboarding,
+          industry: requestedIndustry,
+        });
+        if (!check.success) {
+          return Response.json(
+            { error: 'Onboarding input validation failed.', issues: check.issues },
+            { status: 400 }
+          );
+        }
+        config = generateLandscapingClientConfig({
+          ...rawOnboarding,
+          industry: requestedIndustry,
+        } as LandscapingOnboardingInput);
+      } else {
+        const check = validateGeneralOnboardingInput({
+          ...rawOnboarding,
+          industry: requestedIndustry,
+        });
+        if (!check.success) {
+          return Response.json(
+            { error: 'Onboarding input validation failed.', issues: check.issues },
+            { status: 400 }
+          );
+        }
+        config = generateGeneralClientConfig({
+          ...rawOnboarding,
+          industry: requestedIndustry,
+        } as GeneralOnboardingInput);
       }
-      config = generateLandscapingClientConfig(rawOnboarding as LandscapingOnboardingInput);
     }
 
     const clientId = config.business.id;
@@ -324,9 +366,9 @@ export async function handleUpdateClient(
       admin?: Record<string, unknown>;
     };
 
-    let nextConfig = existing.config;
+    let nextConfig: AnyClientConfig = existing.config;
     if (body?.config) {
-      const check = validateLandscapingClientConfig(body.config);
+      const check = validateSupportedClientConfig(body.config);
       if (!check.success) {
         return Response.json(
           { error: 'Invalid client configuration.', issues: check.issues },
@@ -341,17 +383,49 @@ export async function handleUpdateClient(
       }
       nextConfig = check.data;
     } else if (body?.onboarding) {
-      const check = validateLandscapingOnboardingInput({
-        ...(body.onboarding as Record<string, unknown>),
-        clientId: slug,
-      });
-      if (!check.success) {
-        return Response.json(
-          { error: 'Invalid onboarding fields.', issues: check.issues },
-          { status: 400 }
-        );
+      const rawOnboarding = (
+        typeof body.onboarding === 'object' && body.onboarding !== null ? body.onboarding : {}
+      ) as Record<string, unknown>;
+      const requestedIndustry =
+        typeof rawOnboarding.industry === 'string' && rawOnboarding.industry.trim().length > 0
+          ? rawOnboarding.industry.trim()
+          : existing.config.business.industry;
+      const requestedProjectType =
+        typeof rawOnboarding.projectType === 'string' && rawOnboarding.projectType.trim().length > 0
+          ? rawOnboarding.projectType.trim()
+          : existing.config.business.projectType ?? 'website';
+
+      if (
+        requestedIndustry === US_LANDSCAPING_INDUSTRY_ID &&
+        requestedProjectType !== 'web-application'
+      ) {
+        const check = validateLandscapingOnboardingInput({
+          ...rawOnboarding,
+          industry: requestedIndustry,
+          clientId: slug,
+        });
+        if (!check.success) {
+          return Response.json(
+            { error: 'Invalid onboarding fields.', issues: check.issues },
+            { status: 400 }
+          );
+        }
+        nextConfig = generateLandscapingClientConfig(check.data);
+      } else {
+        const check = validateGeneralOnboardingInput({
+          ...rawOnboarding,
+          industry: requestedIndustry,
+          projectType: requestedProjectType,
+          clientId: slug,
+        });
+        if (!check.success) {
+          return Response.json(
+            { error: 'Invalid onboarding fields.', issues: check.issues },
+            { status: 400 }
+          );
+        }
+        nextConfig = generateGeneralClientConfig(check.data);
       }
-      nextConfig = generateLandscapingClientConfig(check.data);
     }
 
     const allClients = await storage.listClients();

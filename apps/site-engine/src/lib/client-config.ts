@@ -1,13 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { slugSchema, validateClientConfig } from '@halden-studio/config-schema';
+import { slugSchema } from '@halden-studio/config-schema';
 import {
-  US_LANDSCAPING_INDUSTRY_ID,
-  validateLandscapingClientConfig,
-  type LandscapingClientConfig,
+  validateSupportedClientConfig,
+  type AnyClientConfig,
 } from '@halden-studio/industries';
 
-export type SupportedClientConfig = LandscapingClientConfig;
+export type SupportedClientConfig = AnyClientConfig;
 
 export interface LoadClientConfigOptions {
   clientId?: string;
@@ -190,28 +189,7 @@ export function loadClientConfig(
     );
   }
 
-  const candidateIndustry = (
-    parsedJson as { business?: { industry?: unknown } }
-  ).business?.industry;
-
-  if (
-    typeof candidateIndustry === 'string' &&
-    candidateIndustry.trim().length > 0 &&
-    candidateIndustry !== US_LANDSCAPING_INDUSTRY_ID
-  ) {
-    const baseValidation = validateClientConfig(parsedJson);
-    if (!baseValidation.success) {
-      const details = baseValidation.issues
-        .map((issue) => `- ${issue.path}: ${issue.message}`)
-        .join('\n');
-      throw new Error(`Invalid client configuration for "${clientId}":\n${details}`);
-    }
-    throw new Error(
-      `Unsupported client industry "${candidateIndustry}" for "${clientId}". Supported industries: ${US_LANDSCAPING_INDUSTRY_ID}.`
-    );
-  }
-
-  const validation = validateLandscapingClientConfig(parsedJson);
+  const validation = validateSupportedClientConfig(parsedJson);
   if (!validation.success) {
     const details = validation.issues
       .map((issue) => `- ${issue.path}: ${issue.message}`)

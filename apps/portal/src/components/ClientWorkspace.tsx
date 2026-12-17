@@ -2,17 +2,33 @@
 
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import {
+  ALL_SECTION_DEFINITIONS,
+  APP_MODULE_PRESETS,
+  buildBusinessNavigation,
+  buildDefaultBusinessPages,
   buildDefaultLandscapingPages,
   buildLandscapingNavigation,
-  type LandscapingClientConfig,
+  FONT_PAIRING_PRESETS,
+  getIndustryPreset,
+  isLandscapingIndustryConfig,
+  US_LANDSCAPING_INDUSTRY_ID,
+  type AnyClientConfig,
 } from '@halden-studio/industries';
 import type {
+  ApplicationModuleKind,
+  ApplicationSpecConfig,
   ClientAssetCategory,
   ClientAssetRecord,
   ClientPackageTier,
   ClientPaymentStatus,
+  CustomBlockItem,
+  FaqItem,
   LeadHandlingMode,
+  PricingTierItem,
+  ProjectType,
   ServiceItem,
+  StatsSectionConfig,
+  WebsitePageConfig,
   WebsitePageKey,
   WebsiteStructureMode,
 } from '@halden-studio/shared-types';
@@ -30,17 +46,47 @@ export interface ClientWorkspaceProps {
   onBack: () => void;
 }
 
-type WorkspaceTab = 'editor' | 'assets' | 'preview' | 'billing' | 'deploy';
+type WorkspaceTab = 'editor' | 'design' | 'assets' | 'preview' | 'billing' | 'deploy';
 
-const PAGE_LABELS: Array<{ key: WebsitePageKey; label: string; path: string }> = [
-  { key: 'home', label: 'Home', path: '/' },
-  { key: 'about', label: 'About', path: '/about' },
-  { key: 'services', label: 'Services', path: '/services' },
-  { key: 'projects', label: 'Projects', path: '/projects' },
-  { key: 'reviews', label: 'Reviews', path: '/reviews' },
-  { key: 'contact', label: 'Contact', path: '/contact' },
-  { key: 'estimate', label: 'Estimate', path: '/estimate' },
-];
+function toSlug(value: string): string {
+  return (
+    value
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'item'
+  );
+}
+
+function createInitialAppSpec(config: AnyClientConfig): ApplicationSpecConfig {
+  const presetMods = APP_MODULE_PRESETS.slice(0, 2);
+  return {
+    appTitle: `${config.business.displayName} Web Application`,
+    appSummary: `Frontend UI prototype and module architecture for ${config.business.displayName}. Interactive preview states are static until backend API, database, and auth providers are connected.`,
+    primaryRoles: ['Customer', 'Operator', 'Admin'],
+    modules: presetMods.map((preset) => ({
+      id: preset.kind,
+      kind: preset.kind,
+      name: preset.name,
+      description: preset.description,
+      routePath: preset.routePath,
+      userRoles: preset.defaultRoles,
+      implementationStatus: 'static-ui-preview',
+      requiresBackend: preset.requiresBackend,
+      requiresDatabase: preset.requiresDatabase,
+      requiresAuth: preset.requiresAuth,
+      requiresEmail: preset.requiresEmail,
+      previewMetrics: preset.previewMetrics,
+      sampleRecords: preset.sampleRecords,
+    })),
+    integrationRequirements: {
+      backend: 'Requires server API routes or Cloudflare Workers for live mutations (not active in static export).',
+      database: 'No database is provisioned yet; connect PostgreSQL, D1, or Firestore to persist records.',
+      authentication: 'User login and role-based permissions require connecting an authentication provider.',
+      emailDelivery: 'Automated transactional email requires configuring an SMTP/API provider (Resend, Postmark, or SES).',
+    },
+  };
+}
 
 export function ClientWorkspace({
   client,
@@ -48,7 +94,7 @@ export function ClientWorkspace({
   onBack,
 }: ClientWorkspaceProps) {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('editor');
-  const [draftConfig, setDraftConfig] = useState<LandscapingClientConfig>(
+  const [draftConfig, setDraftConfig] = useState<AnyClientConfig>(
     structuredClone(client.config)
   );
   const [saving, setSaving] = useState(false);
@@ -56,6 +102,13 @@ export function ClientWorkspace({
     null
   );
   const [showJsonInspector, setShowJsonInspector] = useState(false);
+
+  // Custom page creator state
+  const [newPageLabel, setNewPageLabel] = useState('');
+  const [newPagePath, setNewPagePath] = useState('');
+
+  // Custom module creator state
+  const [newModuleName, setNewModuleName] = useState('');
 
   // Assets state
   const [assetCategory, setAssetCategory] = useState<ClientAssetCategory>('hero');
@@ -91,8 +144,11 @@ export function ClientWorkspace({
   const [deployApproved, setDeployApproved] = useState(false);
   const [runningDeploy, setRunningDeploy] = useState(false);
 
+  const isLandscaping = isLandscapingIndustryConfig(draftConfig);
+  const projectType: ProjectType = draftConfig.business.projectType ?? 'website';
+
   async function saveConfigChanges(
-    nextConfig: LandscapingClientConfig,
+    nextConfig: AnyClientConfig,
     successText = 'Configuration saved and validated.'
   ) {
     setSaving(true);
@@ -127,27 +183,113 @@ export function ClientWorkspace({
     }
   }
 
-  function handleStructureModeChange(mode: WebsiteStructureMode) {
-    const pages =
-      mode === 'multi-page'
-        ? draftConfig.website.structure?.pages && draftConfig.website.structure.pages.length > 0
-          ? draftConfig.website.structure.pages
-          : buildDefaultLandscapingPages({
-              businessName: draftConfig.business.displayName,
-              city: draftConfig.contact.address?.city ?? 'Local',
-              state: draftConfig.contact.address?.state ?? 'US',
-              includeGallery: draftConfig.website.features.enableGallery,
-              includeTestimonials: draftConfig.website.features.enableTestimonials,
-            })
-        : [];
+  function computeNavigation(
+    config: AnyClientConfig,
+    mode: WebsiteStructureMode,
+    pages: WebsitePageConfig[],
+    enabledSections: string[]
+  ) {
+    if (isLandscapingIndustryConfig(config)) {
+      return buildLandscapingNavigation({
+        mode,
+        pages,
+        enabledSections,
+        enableLeadForm: config.website.features.enableLeadForm,
+        ctaLabel: config.website.navigation.primaryCta?.label ?? 'Free Estimate',
+      });
+    }
+    const preset = getIndustryPreset(config.business.industry);
+    return buildBusinessNavigation({
+      structureMode: mode,
+      pages,
+      enabledSections,
+      offeringsLabel: preset.offeringItemLabel,
+      ctaLabel:
+        config.website.navigation.primaryCta?.label ??
+        config.website.sections.inquiryConfig?.submitLabel ??
+        preset.inquiryCtaLabel,
+    });
+  }
 
-    const navigation = buildLandscapingNavigation({
+  function getOrBuildPages(config: AnyClientConfig): WebsitePageConfig[] {
+    if (config.website.structure?.pages && config.website.structure.pages.length > 0) {
+      return config.website.structure.pages;
+    }
+    if (isLandscapingIndustryConfig(config)) {
+      return buildDefaultLandscapingPages({
+        businessName: config.business.displayName,
+        city: config.contact.address?.city ?? 'Local',
+        state: config.contact.address?.state ?? 'US',
+        includeGallery: config.website.features.enableGallery,
+        includeTestimonials: config.website.features.enableTestimonials,
+      });
+    }
+    return buildDefaultBusinessPages({
+      businessName: config.business.displayName,
+      offeringsLabel: 'Services',
+      projectType: config.business.projectType ?? 'website',
+      includeGallery: config.website.features.enableGallery,
+      includeTestimonials: config.website.features.enableTestimonials,
+      includePricing: Boolean(config.website.sections.pricing?.tiers.length),
+      includeFaq: Boolean(config.website.sections.faq?.items.length),
+    });
+  }
+
+  function handleProjectTypeChange(nextType: ProjectType) {
+    const nextSections = [...draftConfig.website.sections.enabledSections];
+    if (nextType === 'web-application' && !nextSections.includes('appBlueprint')) {
+      nextSections.splice(Math.min(2, nextSections.length), 0, 'appBlueprint');
+    }
+    const nextPages = getOrBuildPages(draftConfig);
+    const hasAppPage = nextPages.some((p) => p.key === 'app');
+    const updatedPages: WebsitePageConfig[] =
+      nextType === 'web-application' && !hasAppPage
+        ? [
+            ...nextPages,
+            {
+              key: 'app',
+              path: '/app',
+              navLabel: 'App Preview',
+              title: `Application Workspace | ${draftConfig.business.displayName}`,
+              description: `Interactive application prototype for ${draftConfig.business.displayName}.`,
+              enabled: true,
+              sections: ['appBlueprint', 'estimate'],
+            },
+          ]
+        : nextPages;
+
+    const updated: AnyClientConfig = {
+      ...draftConfig,
+      business: {
+        ...draftConfig.business,
+        projectType: nextType,
+      },
+      applicationSpec:
+        nextType === 'web-application'
+          ? (draftConfig.applicationSpec ?? createInitialAppSpec(draftConfig))
+          : draftConfig.applicationSpec,
+      website: {
+        ...draftConfig.website,
+        structure: draftConfig.website.structure
+          ? { ...draftConfig.website.structure, pages: updatedPages }
+          : undefined,
+        sections: {
+          ...draftConfig.website.sections,
+          enabledSections: nextSections,
+        },
+      },
+    };
+    setDraftConfig(updated);
+  }
+
+  function handleStructureModeChange(mode: WebsiteStructureMode) {
+    const pages = mode === 'multi-page' ? getOrBuildPages(draftConfig) : [];
+    const navigation = computeNavigation(
+      draftConfig,
       mode,
       pages,
-      enabledSections: draftConfig.website.sections.enabledSections,
-      enableLeadForm: draftConfig.website.features.enableLeadForm,
-      ctaLabel: draftConfig.website.navigation.primaryCta?.label ?? 'Free Estimate',
-    });
+      draftConfig.website.sections.enabledSections
+    );
 
     setDraftConfig({
       ...draftConfig,
@@ -166,26 +308,16 @@ export function ClientWorkspace({
 
   function handleToggleMultiPage(key: WebsitePageKey) {
     if (key === 'home') return;
-    const existingPages =
-      draftConfig.website.structure?.pages && draftConfig.website.structure.pages.length > 0
-        ? draftConfig.website.structure.pages
-        : buildDefaultLandscapingPages({
-            businessName: draftConfig.business.displayName,
-            city: draftConfig.contact.address?.city ?? 'Local',
-            state: draftConfig.contact.address?.state ?? 'US',
-          });
-
+    const existingPages = getOrBuildPages(draftConfig);
     const updatedPages = existingPages.map((page) =>
       page.key === key ? { ...page, enabled: !page.enabled } : page
     );
-
-    const navigation = buildLandscapingNavigation({
-      mode: 'multi-page',
-      pages: updatedPages,
-      enabledSections: draftConfig.website.sections.enabledSections,
-      enableLeadForm: draftConfig.website.features.enableLeadForm,
-      ctaLabel: draftConfig.website.navigation.primaryCta?.label ?? 'Free Estimate',
-    });
+    const navigation = computeNavigation(
+      draftConfig,
+      'multi-page',
+      updatedPages,
+      draftConfig.website.sections.enabledSections
+    );
 
     setDraftConfig({
       ...draftConfig,
@@ -200,6 +332,349 @@ export function ClientWorkspace({
         navigation,
       },
     });
+  }
+
+  function handleAddCustomPage() {
+    const cleanLabel = newPageLabel.trim();
+    if (!cleanLabel) return;
+    const slug = toSlug(cleanLabel);
+    const normalizedPath = newPagePath.trim()
+      ? `/${newPagePath.trim().replace(/^\/+/, '').toLowerCase()}`
+      : `/${slug}`;
+    const existingPages = getOrBuildPages(draftConfig);
+    if (existingPages.some((p) => p.key === slug || p.path === normalizedPath)) {
+      setFeedback({ type: 'error', text: `Page "${normalizedPath}" already exists.` });
+      return;
+    }
+
+    const updatedPages: WebsitePageConfig[] = [
+      ...existingPages,
+      {
+        key: slug,
+        path: normalizedPath,
+        navLabel: cleanLabel,
+        title: `${cleanLabel} | ${draftConfig.business.displayName}`,
+        description: `${cleanLabel} page for ${draftConfig.business.displayName}.`,
+        enabled: true,
+        sections: ['customBlocks', 'services', 'contact'],
+      },
+    ];
+    const navigation = computeNavigation(
+      draftConfig,
+      'multi-page',
+      updatedPages,
+      draftConfig.website.sections.enabledSections
+    );
+    setDraftConfig({
+      ...draftConfig,
+      website: {
+        ...draftConfig.website,
+        structure: {
+          mode: 'multi-page',
+          pages: updatedPages,
+          generateServiceDetailPages:
+            draftConfig.website.structure?.generateServiceDetailPages ?? true,
+        },
+        navigation,
+      },
+    });
+    setNewPageLabel('');
+    setNewPagePath('');
+  }
+
+  function handleRemoveCustomPage(key: string) {
+    const coreKeys = new Set([
+      'home',
+      'about',
+      'services',
+      'projects',
+      'reviews',
+      'contact',
+      'estimate',
+    ]);
+    if (coreKeys.has(key)) return;
+    const existingPages = getOrBuildPages(draftConfig);
+    const updatedPages = existingPages.filter((p) => p.key !== key);
+    const navigation = computeNavigation(
+      draftConfig,
+      draftConfig.website.structure?.mode ?? 'multi-page',
+      updatedPages,
+      draftConfig.website.sections.enabledSections
+    );
+    setDraftConfig({
+      ...draftConfig,
+      website: {
+        ...draftConfig.website,
+        structure: {
+          mode: draftConfig.website.structure?.mode ?? 'multi-page',
+          pages: updatedPages,
+          generateServiceDetailPages:
+            draftConfig.website.structure?.generateServiceDetailPages ?? true,
+        },
+        navigation,
+      },
+    });
+  }
+
+  function toggleSection(sectionKey: string) {
+    const current = draftConfig.website.sections.enabledSections;
+    const nextSections = current.includes(sectionKey)
+      ? current.filter((item) => item !== sectionKey)
+      : [...current, sectionKey];
+    const nextFeatures = {
+      ...draftConfig.website.features,
+      ...(sectionKey === 'estimate' ? { enableLeadForm: nextSections.includes('estimate') } : {}),
+      ...(sectionKey === 'gallery' ? { enableGallery: nextSections.includes('gallery') } : {}),
+      ...(sectionKey === 'testimonials'
+        ? { enableTestimonials: nextSections.includes('testimonials') }
+        : {}),
+    };
+
+    const navigation = computeNavigation(
+      draftConfig,
+      draftConfig.website.structure?.mode ?? 'single-page',
+      draftConfig.website.structure?.pages ?? [],
+      nextSections
+    );
+
+    setDraftConfig({
+      ...draftConfig,
+      website: {
+        ...draftConfig.website,
+        features: nextFeatures,
+        navigation,
+        sections: {
+          ...draftConfig.website.sections,
+          enabledSections: nextSections,
+        },
+      },
+    });
+  }
+
+  function moveSection(index: number, delta: -1 | 1) {
+    const current = [...draftConfig.website.sections.enabledSections];
+    const targetIndex = index + delta;
+    if (targetIndex < 0 || targetIndex >= current.length) return;
+    const [moved] = current.splice(index, 1);
+    current.splice(targetIndex, 0, moved!);
+
+    const navigation = computeNavigation(
+      draftConfig,
+      draftConfig.website.structure?.mode ?? 'single-page',
+      draftConfig.website.structure?.pages ?? [],
+      current
+    );
+
+    setDraftConfig({
+      ...draftConfig,
+      website: {
+        ...draftConfig.website,
+        navigation,
+        sections: {
+          ...draftConfig.website.sections,
+          enabledSections: current,
+        },
+      },
+    });
+  }
+
+  // Offerings CRUD
+  function addServiceRow() {
+    const idx = draftConfig.services.length + 1;
+    const newItem: ServiceItem = {
+      id: `offering-${Date.now().toString(36).slice(-4)}-${idx}`,
+      title: `Offering ${idx}`,
+      shortDescription: 'Describe the scope, value, and key deliverable of this offering.',
+      category: draftConfig.business.industryLabel ?? 'Core',
+      featured: false,
+      cta: {
+        label: draftConfig.website.navigation.primaryCta?.label ?? 'Inquire',
+        href: draftConfig.website.structure?.mode === 'multi-page' ? '/estimate' : '#estimate',
+      },
+    };
+    setDraftConfig({
+      ...draftConfig,
+      services: [...draftConfig.services, newItem],
+    });
+  }
+
+  // Pricing CRUD
+  function addPricingTier() {
+    const current = draftConfig.website.sections.pricing?.tiers ?? [];
+    const newTier: PricingTierItem = {
+      id: `tier-${Date.now().toString(36).slice(-4)}`,
+      name: `Plan ${current.length + 1}`,
+      price: '$299',
+      billingPeriod: '/month',
+      description: 'Core deliverables and ongoing support.',
+      features: ['Dedicated support', 'Monthly review'],
+    };
+    setDraftConfig({
+      ...draftConfig,
+      website: {
+        ...draftConfig.website,
+        sections: {
+          ...draftConfig.website.sections,
+          enabledSections: draftConfig.website.sections.enabledSections.includes('pricing')
+            ? draftConfig.website.sections.enabledSections
+            : [...draftConfig.website.sections.enabledSections, 'pricing'],
+          pricing: {
+            sectionTitle: draftConfig.website.sections.pricing?.sectionTitle ?? 'Packages & Pricing',
+            sectionSubtitle: draftConfig.website.sections.pricing?.sectionSubtitle,
+            tiers: [...current, newTier],
+          },
+        },
+      },
+    });
+  }
+
+  // FAQ CRUD
+  function addFaqItem() {
+    const current = draftConfig.website.sections.faq?.items ?? [];
+    const newItem: FaqItem = {
+      id: `faq-${Date.now().toString(36).slice(-4)}`,
+      question: 'How does onboarding work?',
+      answer: 'We confirm your scope, configure deliverables, and launch within an agreed timeline.',
+    };
+    setDraftConfig({
+      ...draftConfig,
+      website: {
+        ...draftConfig.website,
+        sections: {
+          ...draftConfig.website.sections,
+          enabledSections: draftConfig.website.sections.enabledSections.includes('faq')
+            ? draftConfig.website.sections.enabledSections
+            : [...draftConfig.website.sections.enabledSections, 'faq'],
+          faq: {
+            sectionTitle: draftConfig.website.sections.faq?.sectionTitle ?? 'Frequently Asked Questions',
+            sectionSubtitle: draftConfig.website.sections.faq?.sectionSubtitle,
+            items: [...current, newItem],
+          },
+        },
+      },
+    });
+  }
+
+  // Stats CRUD
+  function addStatItem() {
+    const current = draftConfig.website.sections.stats?.items ?? [];
+    const newStat: StatsSectionConfig['items'][number] = {
+      id: `stat-${Date.now().toString(36).slice(-4)}`,
+      label: 'Client Satisfaction',
+      value: '98%',
+      note: 'Verified reviews',
+    };
+    setDraftConfig({
+      ...draftConfig,
+      website: {
+        ...draftConfig.website,
+        sections: {
+          ...draftConfig.website.sections,
+          enabledSections: draftConfig.website.sections.enabledSections.includes('stats')
+            ? draftConfig.website.sections.enabledSections
+            : [...draftConfig.website.sections.enabledSections, 'stats'],
+          stats: {
+            sectionTitle: draftConfig.website.sections.stats?.sectionTitle ?? 'Key Numbers',
+            sectionSubtitle: draftConfig.website.sections.stats?.sectionSubtitle,
+            items: [...current, newStat],
+          },
+        },
+      },
+    });
+  }
+
+  // Custom Blocks CRUD
+  function addCustomBlock() {
+    const current = draftConfig.website.sections.customBlocks ?? [];
+    const newBlock: CustomBlockItem = {
+      id: `block-${Date.now().toString(36).slice(-4)}`,
+      title: `Custom Highlight ${current.length + 1}`,
+      subtitle: 'Focused capability or workflow',
+      body: 'Explain a signature workflow, guarantee, or technical differentiator tailored to your audience.',
+      bulletPoints: ['Transparent milestones', 'Dedicated support'],
+    };
+    setDraftConfig({
+      ...draftConfig,
+      website: {
+        ...draftConfig.website,
+        sections: {
+          ...draftConfig.website.sections,
+          enabledSections: draftConfig.website.sections.enabledSections.includes('customBlocks')
+            ? draftConfig.website.sections.enabledSections
+            : [...draftConfig.website.sections.enabledSections, 'customBlocks'],
+          customBlocks: [...current, newBlock],
+        },
+      },
+    });
+  }
+
+  // App Spec Helpers
+  function toggleAppSpecModule(kind: ApplicationModuleKind) {
+    const currentSpec = draftConfig.applicationSpec ?? createInitialAppSpec(draftConfig);
+    const exists = currentSpec.modules.some((m) => m.kind === kind);
+    let nextModules = currentSpec.modules;
+    if (exists) {
+      nextModules = currentSpec.modules.filter((m) => m.kind !== kind);
+    } else {
+      const preset = APP_MODULE_PRESETS.find((p) => p.kind === kind);
+      if (preset) {
+        nextModules = [
+          ...currentSpec.modules,
+          {
+            id: preset.kind,
+            kind: preset.kind,
+            name: preset.name,
+            description: preset.description,
+            routePath: preset.routePath,
+            userRoles: preset.defaultRoles,
+            implementationStatus: 'static-ui-preview',
+            requiresBackend: preset.requiresBackend,
+            requiresDatabase: preset.requiresDatabase,
+            requiresAuth: preset.requiresAuth,
+            requiresEmail: preset.requiresEmail,
+            previewMetrics: preset.previewMetrics,
+            sampleRecords: preset.sampleRecords,
+          },
+        ];
+      }
+    }
+    setDraftConfig({
+      ...draftConfig,
+      applicationSpec: {
+        ...currentSpec,
+        modules: nextModules,
+      },
+    });
+  }
+
+  function addCustomAppModule() {
+    const clean = newModuleName.trim();
+    if (clean.length < 2) return;
+    const currentSpec = draftConfig.applicationSpec ?? createInitialAppSpec(draftConfig);
+    const slug = toSlug(clean);
+    setDraftConfig({
+      ...draftConfig,
+      applicationSpec: {
+        ...currentSpec,
+        modules: [
+          ...currentSpec.modules,
+          {
+            id: `${slug}-${Date.now().toString(36).slice(-3)}`,
+            kind: 'custom',
+            name: clean,
+            description: `Custom application workflow module for ${draftConfig.business.displayName}.`,
+            routePath: `/${slug}`,
+            userRoles: currentSpec.primaryRoles,
+            implementationStatus: 'blueprint-only',
+            requiresBackend: true,
+            requiresDatabase: true,
+            requiresAuth: true,
+            requiresEmail: false,
+          },
+        ],
+      },
+    });
+    setNewModuleName('');
   }
 
   async function handleAssetUpload(event: FormEvent<HTMLFormElement>) {
@@ -370,9 +845,9 @@ export function ClientWorkspace({
       const next = assignAssetToSlotInConfig(draftConfig, asset, target);
       const label =
         target.type === 'service'
-          ? `Service (${target.serviceId})`
+          ? `Offering (${target.serviceId})`
           : target.type === 'gallery'
-            ? 'Gallery'
+            ? 'Showcase'
             : target.type === 'team'
               ? 'Team / About'
               : target.type.toUpperCase();
@@ -402,19 +877,19 @@ export function ClientWorkspace({
     next.services = next.services.map((svc) =>
       svc.id === serviceId ? { ...svc, image: undefined } : svc
     );
-    await saveConfigChanges(next, `Removed image from service "${serviceId}".`);
+    await saveConfigChanges(next, `Removed image from "${serviceId}".`);
   }
 
   async function removeGalleryEntry(galleryId: string) {
     const next = structuredClone(draftConfig);
     next.gallery = next.gallery.filter((item) => item.id !== galleryId);
-    if (
-      next.gallery.length === 0 &&
-      next.industryConfig.gallery.projectSpotlights.length === 0
-    ) {
+    const hasSpotlights =
+      isLandscapingIndustryConfig(next) &&
+      next.industryConfig.gallery.projectSpotlights.length > 0;
+    if (next.gallery.length === 0 && !hasSpotlights) {
       next.website.features.enableGallery = false;
     }
-    await saveConfigChanges(next, 'Removed gallery project.');
+    await saveConfigChanges(next, 'Removed showcase entry.');
   }
 
   async function removeTeamPhoto(index: number) {
@@ -542,27 +1017,13 @@ export function ClientWorkspace({
     }
   }
 
-  function addServiceRow() {
-    const idx = draftConfig.services.length + 1;
-    const newItem: ServiceItem = {
-      id: `service-${idx}`,
-      title: `Landscape Service ${idx}`,
-      shortDescription: 'Custom outdoor property maintenance and installation tailored to your yard.',
-      category: 'Landscaping',
-      featured: false,
-      cta: {
-        label: 'Request Quote',
-        href: draftConfig.website.structure?.mode === 'multi-page' ? '/estimate' : '#estimate',
-      },
-    };
-    setDraftConfig({
-      ...draftConfig,
-      services: [...draftConfig.services, newItem],
-    });
-  }
-
   const structureMode = draftConfig.website.structure?.mode ?? 'single-page';
   const leadMode = draftConfig.contact.leadHandling?.mode ?? 'email';
+  const configuredPages = getOrBuildPages(draftConfig);
+  const pricingTiers = draftConfig.website.sections.pricing?.tiers ?? [];
+  const faqItems = draftConfig.website.sections.faq?.items ?? [];
+  const statsItems = draftConfig.website.sections.stats?.items ?? [];
+  const customBlocks = draftConfig.website.sections.customBlocks ?? [];
   const effectivePreviewRoute = client.previewRoutes.includes(previewRoute)
     ? previewRoute
     : (client.previewRoutes[0] ?? '/');
@@ -578,7 +1039,7 @@ export function ClientWorkspace({
             onClick={onBack}
             className="text-xs font-medium text-[#525c68] hover:text-[#14171a]"
           >
-            &larr; All Clients
+            &larr; All Projects
           </button>
           <div className="mt-1 flex flex-wrap items-baseline gap-3">
             <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[#14171a]">
@@ -586,6 +1047,10 @@ export function ClientWorkspace({
             </h2>
             <span className="font-mono text-xs text-[#525c68]">{client.clientId}</span>
             <span className="font-mono text-xs text-[#525c68]">· {client.config.website.primaryDomain}</span>
+            <span className="text-xs font-medium text-[#1b4332]">
+              · {projectType === 'web-application' ? 'Web App' : 'Website'} (
+              {draftConfig.business.industryLabel ?? draftConfig.business.industry})
+            </span>
           </div>
         </div>
 
@@ -595,7 +1060,7 @@ export function ClientWorkspace({
             onClick={() => setActiveTab('preview')}
             className="rounded-lg border border-[#d0d5dd] bg-white px-3.5 py-2 text-xs font-semibold text-[#14171a] hover:bg-[#f9fafb]"
           >
-            Preview Website
+            Preview Live
           </button>
           <button
             type="button"
@@ -611,7 +1076,8 @@ export function ClientWorkspace({
       <div className="flex flex-wrap gap-1 border-b border-[#e4e7ec]">
         {(
           [
-            { id: 'editor', label: 'Info & Structure' },
+            { id: 'editor', label: 'Info, Pages & Content' },
+            { id: 'design', label: 'Branding & Typography' },
             { id: 'assets', label: `Assets (${client.assets.length})` },
             { id: 'preview', label: 'Live Preview' },
             { id: 'billing', label: 'Package & Billing' },
@@ -646,15 +1112,40 @@ export function ClientWorkspace({
         </div>
       ) : null}
 
-      {/* TAB 1: INFO & STRUCTURE EDITOR */}
+      {/* TAB 1: INFO, PAGES & CONTENT BUILDER */}
       {activeTab === 'editor' ? (
         <div className="space-y-6">
           <div className="grid gap-6 lg:grid-cols-2">
-            {/* Business Info */}
+            {/* Business Identity & Classification */}
             <div className="rounded-xl border border-[#e4e7ec] bg-white p-6 space-y-4">
-              <h3 className="text-sm font-semibold uppercase tracking-wider text-[#525c68]">
-                Business Identity
-              </h3>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold uppercase tracking-wider text-[#525c68]">
+                  Business Profile &amp; Model
+                </h3>
+                <div className="inline-flex rounded-lg border border-[#d0d5dd] bg-[#f9fafb] p-0.5 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => handleProjectTypeChange('website')}
+                    className={`rounded-md px-2.5 py-1 font-semibold ${
+                      projectType === 'website' ? 'bg-[#1b4332] text-white' : 'text-[#525c68]'
+                    }`}
+                  >
+                    Website
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleProjectTypeChange('web-application')}
+                    className={`rounded-md px-2.5 py-1 font-semibold ${
+                      projectType === 'web-application'
+                        ? 'bg-[#1b4332] text-white'
+                        : 'text-[#525c68]'
+                    }`}
+                  >
+                    Web App
+                  </button>
+                </div>
+              </div>
+
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-semibold text-[#344054]">Display Name</label>
@@ -681,6 +1172,35 @@ export function ClientWorkspace({
                         website: { ...draftConfig.website, primaryDomain: e.target.value },
                       })
                     }
+                    className="mt-1 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#344054]">Industry Label</label>
+                  <input
+                    type="text"
+                    value={draftConfig.business.industryLabel ?? draftConfig.business.industry}
+                    onChange={(e) =>
+                      setDraftConfig({
+                        ...draftConfig,
+                        business: { ...draftConfig.business, industryLabel: e.target.value },
+                      })
+                    }
+                    className="mt-1 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#344054]">Niche / Focus</label>
+                  <input
+                    type="text"
+                    value={draftConfig.business.niche ?? ''}
+                    onChange={(e) =>
+                      setDraftConfig({
+                        ...draftConfig,
+                        business: { ...draftConfig.business, niche: e.target.value || undefined },
+                      })
+                    }
+                    placeholder="Optional specialty"
                     className="mt-1 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
                   />
                 </div>
@@ -713,10 +1233,36 @@ export function ClientWorkspace({
                   />
                 </div>
               </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#344054]">Hero Headline</label>
+                <input
+                  type="text"
+                  value={draftConfig.website.sections.hero?.headline ?? ''}
+                  onChange={(e) =>
+                    draftConfig.website.sections.hero &&
+                    setDraftConfig({
+                      ...draftConfig,
+                      website: {
+                        ...draftConfig.website,
+                        sections: {
+                          ...draftConfig.website.sections,
+                          hero: {
+                            ...draftConfig.website.sections.hero,
+                            headline: e.target.value,
+                          },
+                        },
+                      },
+                    })
+                  }
+                  className="mt-1 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
+                />
+              </div>
+
               <div>
                 <label className="block text-xs font-semibold text-[#344054]">Description</label>
                 <textarea
-                  rows={3}
+                  rows={2}
                   value={draftConfig.business.description}
                   onChange={(e) =>
                     setDraftConfig({
@@ -729,11 +1275,14 @@ export function ClientWorkspace({
               </div>
             </div>
 
-            {/* Lead Handling & Branding */}
+            {/* Lead Handling & Email Honesty */}
             <div className="rounded-xl border border-[#e4e7ec] bg-white p-6 space-y-4">
               <h3 className="text-sm font-semibold uppercase tracking-wider text-[#525c68]">
-                Lead Handling &amp; Brand Theme
+                Lead Intake &amp; Inquiry Controls
               </h3>
+              <div className="rounded-lg border border-[#e4e7ec] bg-[#f9fafb] p-3 text-xs text-[#344054]">
+                <strong>Email Hosting &amp; Transport:</strong> Inquiry forms render and validate via <span className="font-mono">/api/leads</span>, but no SMTP provider or mailbox is provisioned here. For zero-config delivery choose WhatsApp, or attach a webhook/email API in production.
+              </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="block text-xs font-semibold text-[#344054]">Lead Mode</label>
@@ -754,10 +1303,10 @@ export function ClientWorkspace({
                     }}
                     className="mt-1 w-full rounded-lg border border-[#d0d5dd] bg-white px-3 py-2 text-sm"
                   >
-                    <option value="whatsapp">WhatsApp (Recommended Phase 1)</option>
+                    <option value="whatsapp">WhatsApp Direct</option>
                     <option value="both">WhatsApp + Online Form</option>
-                    <option value="email">Online Email / Webhook Form</option>
-                    <option value="manual">Manual Phone &amp; Email</option>
+                    <option value="email">Online Form / Webhook</option>
+                    <option value="manual">Direct Call &amp; Email</option>
                   </select>
                 </div>
                 <div>
@@ -784,86 +1333,72 @@ export function ClientWorkspace({
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3 pt-2">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-semibold text-[#344054]">Primary</label>
+                  <label className="block text-xs font-semibold text-[#344054]">
+                    Primary Nav CTA Label
+                  </label>
                   <input
-                    type="color"
-                    value={draftConfig.branding.colors.primary}
+                    type="text"
+                    value={draftConfig.website.navigation.primaryCta?.label ?? ''}
                     onChange={(e) =>
+                      draftConfig.website.navigation.primaryCta &&
                       setDraftConfig({
                         ...draftConfig,
-                        branding: {
-                          ...draftConfig.branding,
-                          colors: { ...draftConfig.branding.colors, primary: e.target.value },
+                        website: {
+                          ...draftConfig.website,
+                          navigation: {
+                            ...draftConfig.website.navigation,
+                            primaryCta: {
+                              ...draftConfig.website.navigation.primaryCta,
+                              label: e.target.value,
+                            },
+                          },
                         },
                       })
                     }
-                    className="mt-1 h-9 w-full cursor-pointer rounded border border-[#d0d5dd]"
+                    className="mt-1 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#344054]">Secondary</label>
+                  <label className="block text-xs font-semibold text-[#344054]">
+                    Inquiry Form Heading
+                  </label>
                   <input
-                    type="color"
-                    value={draftConfig.branding.colors.secondary}
+                    type="text"
+                    value={draftConfig.website.sections.inquiryConfig?.sectionTitle ?? ''}
+                    placeholder="Default preset heading"
                     onChange={(e) =>
                       setDraftConfig({
                         ...draftConfig,
-                        branding: {
-                          ...draftConfig.branding,
-                          colors: { ...draftConfig.branding.colors, secondary: e.target.value },
+                        website: {
+                          ...draftConfig.website,
+                          sections: {
+                            ...draftConfig.website.sections,
+                            inquiryConfig: {
+                              ...draftConfig.website.sections.inquiryConfig,
+                              sectionTitle: e.target.value || undefined,
+                            },
+                          },
                         },
                       })
                     }
-                    className="mt-1 h-9 w-full cursor-pointer rounded border border-[#d0d5dd]"
+                    className="mt-1 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-semibold text-[#344054]">Accent</label>
-                  <input
-                    type="color"
-                    value={draftConfig.branding.colors.accent}
-                    onChange={(e) =>
-                      setDraftConfig({
-                        ...draftConfig,
-                        branding: {
-                          ...draftConfig.branding,
-                          colors: { ...draftConfig.branding.colors, accent: e.target.value },
-                        },
-                      })
-                    }
-                    className="mt-1 h-9 w-full cursor-pointer rounded border border-[#d0d5dd]"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[#344054]">SEO Meta Title</label>
-                <input
-                  type="text"
-                  value={draftConfig.seo.defaultTitle}
-                  onChange={(e) =>
-                    setDraftConfig({
-                      ...draftConfig,
-                      seo: { ...draftConfig.seo, defaultTitle: e.target.value },
-                    })
-                  }
-                  className="mt-1 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
-                />
               </div>
             </div>
           </div>
 
-          {/* Website Structure Switcher */}
-          <div className="rounded-xl border border-[#e4e7ec] bg-white p-6">
+          {/* Website Structure & Page Manager */}
+          <div className="rounded-xl border border-[#e4e7ec] bg-white p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h3 className="text-sm font-semibold uppercase tracking-wider text-[#525c68]">
-                  Website Structure Mode
+                  Website Pages &amp; Structure
                 </h3>
                 <p className="mt-1 text-xs text-[#525c68]">
-                  Switch between Single-Page anchor layout and Multi-Page static routes (`/about`, `/services`, `/services/&lt;id&gt;`, `/contact`, `/estimate`).
+                  Switch between Single-Page and Multi-Page, toggle routes, or add custom pages.
                 </p>
               </div>
               <div className="inline-flex rounded-lg border border-[#d0d5dd] bg-[#f9fafb] p-0.5">
@@ -893,43 +1428,312 @@ export function ClientWorkspace({
             </div>
 
             {structureMode === 'multi-page' ? (
-              <div className="mt-4 grid gap-2 border-t border-[#e4e7ec] pt-4 sm:grid-cols-4">
-                {PAGE_LABELS.map((p) => {
-                  const configuredPage = draftConfig.website.structure?.pages.find(
-                    (item) => item.key === p.key
-                  );
-                  const isEnabled = configuredPage?.enabled ?? p.key === 'home';
+              <div className="space-y-4 border-t border-[#e4e7ec] pt-4">
+                <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-4">
+                  {configuredPages.map((page) => {
+                    const isCore = [
+                      'home',
+                      'about',
+                      'services',
+                      'projects',
+                      'reviews',
+                      'contact',
+                      'estimate',
+                    ].includes(page.key);
+                    return (
+                      <div
+                        key={page.key}
+                        className="flex items-center justify-between gap-2 rounded-lg border border-[#e4e7ec] bg-[#f9fafb] px-3 py-2 text-xs"
+                      >
+                        <label className="flex items-center gap-2 text-[#14171a]">
+                          <input
+                            type="checkbox"
+                            disabled={page.key === 'home'}
+                            checked={page.enabled}
+                            onChange={() => handleToggleMultiPage(page.key)}
+                            className="h-4 w-4 accent-[#1b4332]"
+                          />
+                          <span>
+                            <strong>{page.navLabel}</strong>{' '}
+                            <span className="font-mono text-[#525c68]">{page.path}</span>
+                          </span>
+                        </label>
+                        {!isCore ? (
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveCustomPage(page.key)}
+                            className="text-[11px] font-medium text-red-700 hover:underline"
+                          >
+                            Remove
+                          </button>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-wrap items-end gap-3 rounded-lg border border-dashed border-[#d0d5dd] p-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#525c68]">
+                      Add Custom Page Label
+                    </label>
+                    <input
+                      type="text"
+                      value={newPageLabel}
+                      onChange={(e) => setNewPageLabel(e.target.value)}
+                      placeholder="e.g. Case Studies"
+                      className="mt-1 rounded border border-[#d0d5dd] px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-[#525c68]">
+                      Custom Route Path
+                    </label>
+                    <input
+                      type="text"
+                      value={newPagePath}
+                      onChange={(e) => setNewPagePath(e.target.value)}
+                      placeholder="/case-studies"
+                      className="mt-1 rounded border border-[#d0d5dd] font-mono px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAddCustomPage}
+                    className="rounded-lg border border-[#d0d5dd] bg-white px-3 py-1.5 text-xs font-semibold text-[#14171a] hover:bg-[#f9fafb]"
+                  >
+                    + Add Page Route
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          {/* Section Visibility & Ordering */}
+          <div className="rounded-xl border border-[#e4e7ec] bg-white p-6 space-y-4">
+            <div>
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-[#525c68]">
+                Section Ordering &amp; Visibility ({draftConfig.website.sections.enabledSections.length})
+              </h3>
+              <p className="mt-1 text-xs text-[#525c68]">
+                Control which sections appear on the layout and their top-to-bottom sequence.
+              </p>
+            </div>
+
+            <div className="grid gap-4 lg:grid-cols-2">
+              <div className="space-y-1.5">
+                <p className="text-xs font-semibold text-[#344054]">Active Sequence</p>
+                {draftConfig.website.sections.enabledSections.map((secKey, idx) => {
+                  const def = ALL_SECTION_DEFINITIONS.find((d) => d.key === secKey);
                   return (
-                    <label key={p.key} className="flex items-center gap-2 text-sm text-[#14171a]">
+                    <div
+                      key={`${secKey}-${idx}`}
+                      className="flex items-center justify-between rounded-lg border border-[#e4e7ec] bg-[#f9fafb] px-3 py-2 text-xs"
+                    >
+                      <div>
+                        <span className="font-mono text-[#525c68] mr-2 tabular-nums">
+                          {idx + 1}.
+                        </span>
+                        <span className="font-semibold text-[#14171a]">
+                          {def?.label ?? secKey}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={idx === 0}
+                          onClick={() => moveSection(idx, -1)}
+                          className="rounded border border-[#d0d5dd] bg-white px-2 py-0.5 text-[11px] disabled:opacity-40"
+                        >
+                          Up
+                        </button>
+                        <button
+                          type="button"
+                          disabled={idx === draftConfig.website.sections.enabledSections.length - 1}
+                          onClick={() => moveSection(idx, 1)}
+                          className="rounded border border-[#d0d5dd] bg-white px-2 py-0.5 text-[11px] disabled:opacity-40"
+                        >
+                          Down
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => toggleSection(secKey)}
+                          className="text-[11px] font-medium text-red-700 hover:underline ml-1"
+                        >
+                          Hide
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div>
+                <p className="text-xs font-semibold text-[#344054]">Available Sections</p>
+                <div className="mt-1.5 grid gap-2 sm:grid-cols-2">
+                  {ALL_SECTION_DEFINITIONS.filter((def) => {
+                    if (
+                      def.key === 'seasonal' &&
+                      draftConfig.business.industry !== US_LANDSCAPING_INDUSTRY_ID
+                    ) {
+                      return false;
+                    }
+                    return true;
+                  }).map((def) => {
+                    const active = draftConfig.website.sections.enabledSections.includes(def.key);
+                    return (
+                      <label
+                        key={def.key}
+                        className={`flex items-start gap-2 rounded-lg border p-2.5 text-xs cursor-pointer ${
+                          active
+                            ? 'border-[#1b4332] bg-[#1b4332]/5'
+                            : 'border-[#e4e7ec] bg-white'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={active}
+                          onChange={() => toggleSection(def.key)}
+                          className="mt-0.5 h-3.5 w-3.5 accent-[#1b4332]"
+                        />
+                        <span>
+                          <strong className="block text-[#14171a]">{def.label}</strong>
+                          <span className="text-[#525c68]">{def.description}</span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Web Application Architecture Editor (when web-application) */}
+          {projectType === 'web-application' ? (
+            <div className="rounded-xl border border-[#e4e7ec] bg-white p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-semibold uppercase tracking-wider text-[#525c68]">
+                    Web Application Modules &amp; Architecture
+                  </h3>
+                  <p className="mt-1 text-xs text-[#525c68]">
+                    Rendered on `/app` and homepage preview. Backend/database/auth providers are not bundled in static exports.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-semibold text-[#344054]">Application Title</label>
+                  <input
+                    type="text"
+                    value={draftConfig.applicationSpec?.appTitle ?? ''}
+                    onChange={(e) => {
+                      const base = draftConfig.applicationSpec ?? createInitialAppSpec(draftConfig);
+                      setDraftConfig({
+                        ...draftConfig,
+                        applicationSpec: { ...base, appTitle: e.target.value },
+                      });
+                    }}
+                    className="mt-1 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#344054]">
+                    User Roles (comma-separated)
+                  </label>
+                  <input
+                    type="text"
+                    value={(draftConfig.applicationSpec?.primaryRoles ?? []).join(', ')}
+                    onChange={(e) => {
+                      const base = draftConfig.applicationSpec ?? createInitialAppSpec(draftConfig);
+                      const roles = e.target.value
+                        .split(',')
+                        .map((r) => r.trim())
+                        .filter(Boolean);
+                      setDraftConfig({
+                        ...draftConfig,
+                        applicationSpec: { ...base, primaryRoles: roles },
+                      });
+                    }}
+                    className="mt-1 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-semibold text-[#344054]">Application Summary</label>
+                  <textarea
+                    rows={2}
+                    value={draftConfig.applicationSpec?.appSummary ?? ''}
+                    onChange={(e) => {
+                      const base = draftConfig.applicationSpec ?? createInitialAppSpec(draftConfig);
+                      setDraftConfig({
+                        ...draftConfig,
+                        applicationSpec: { ...base, appSummary: e.target.value },
+                      });
+                    }}
+                    className="mt-1 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-2 sm:grid-cols-3">
+                {APP_MODULE_PRESETS.map((preset) => {
+                  const active = (draftConfig.applicationSpec?.modules ?? []).some(
+                    (m) => m.kind === preset.kind
+                  );
+                  return (
+                    <label
+                      key={preset.kind}
+                      className={`flex items-start gap-2 rounded-lg border p-3 text-xs cursor-pointer ${
+                        active ? 'border-[#1b4332] bg-[#1b4332]/5' : 'border-[#e4e7ec] bg-[#f9fafb]'
+                      }`}
+                    >
                       <input
                         type="checkbox"
-                        disabled={p.key === 'home'}
-                        checked={isEnabled}
-                        onChange={() => handleToggleMultiPage(p.key)}
-                        className="h-4 w-4 accent-[#1b4332]"
+                        checked={active}
+                        onChange={() => toggleAppSpecModule(preset.kind)}
+                        className="mt-0.5 h-4 w-4 accent-[#1b4332]"
                       />
                       <span>
-                        {p.label} <span className="font-mono text-xs text-[#525c68]">{p.path}</span>
+                        <strong className="block text-[#14171a]">{preset.name}</strong>
+                        <span className="font-mono text-[#525c68]">{preset.routePath}</span>
                       </span>
                     </label>
                   );
                 })}
               </div>
-            ) : null}
-          </div>
 
-          {/* Services Quick Editor */}
+              <div className="flex flex-wrap items-center gap-2 pt-2">
+                <input
+                  type="text"
+                  value={newModuleName}
+                  onChange={(e) => setNewModuleName(e.target.value)}
+                  placeholder="Add custom module name (e.g. Dispatch Queue)"
+                  className="min-w-64 rounded-lg border border-[#d0d5dd] px-3 py-1.5 text-xs"
+                />
+                <button
+                  type="button"
+                  onClick={addCustomAppModule}
+                  className="rounded-lg border border-[#d0d5dd] bg-white px-3 py-1.5 text-xs font-semibold text-[#14171a] hover:bg-[#f9fafb]"
+                >
+                  + Add Custom Module
+                </button>
+              </div>
+            </div>
+          ) : null}
+
+          {/* Offerings / Services / Products Editor */}
           <div className="rounded-xl border border-[#e4e7ec] bg-white p-6">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold uppercase tracking-wider text-[#525c68]">
-                Services ({draftConfig.services.length})
+                Offerings, Services &amp; Products ({draftConfig.services.length})
               </h3>
               <button
                 type="button"
                 onClick={addServiceRow}
                 className="rounded-lg border border-[#d0d5dd] px-3 py-1.5 text-xs font-semibold text-[#14171a] hover:bg-[#f9fafb]"
               >
-                + Add Service
+                + Add Offering
               </button>
             </div>
             <div className="mt-4 space-y-3">
@@ -938,7 +1742,7 @@ export function ClientWorkspace({
                   key={svc.id}
                   className="grid gap-3 rounded-lg border border-[#e4e7ec] bg-[#f9fafb] p-3.5 md:grid-cols-12"
                 >
-                  <div className="md:col-span-4">
+                  <div className="md:col-span-3">
                     <label className="block text-[11px] font-semibold text-[#525c68]">Title</label>
                     <input
                       type="text"
@@ -951,7 +1755,23 @@ export function ClientWorkspace({
                       className="mt-1 w-full rounded border border-[#d0d5dd] bg-white px-2.5 py-1.5 text-sm"
                     />
                   </div>
-                  <div className="md:col-span-6">
+                  <div className="md:col-span-2">
+                    <label className="block text-[11px] font-semibold text-[#525c68]">
+                      Category / Price
+                    </label>
+                    <input
+                      type="text"
+                      value={svc.priceSummary ?? ''}
+                      placeholder={svc.category ?? 'Price / Tier'}
+                      onChange={(e) => {
+                        const updated = [...draftConfig.services];
+                        updated[idx] = { ...svc, priceSummary: e.target.value || undefined };
+                        setDraftConfig({ ...draftConfig, services: updated });
+                      }}
+                      className="mt-1 w-full rounded border border-[#d0d5dd] bg-white px-2.5 py-1.5 text-sm"
+                    />
+                  </div>
+                  <div className="md:col-span-5">
                     <label className="block text-[11px] font-semibold text-[#525c68]">
                       Short Description
                     </label>
@@ -1006,6 +1826,357 @@ export function ClientWorkspace({
             </div>
           </div>
 
+          {/* Pricing, FAQ, Stats & Custom Content Blocks */}
+          <div className="grid gap-6 lg:grid-cols-2">
+            {/* Pricing Tiers */}
+            <div className="rounded-xl border border-[#e4e7ec] bg-white p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold uppercase tracking-wider text-[#525c68]">
+                  Pricing Tiers ({pricingTiers.length})
+                </h3>
+                <button
+                  type="button"
+                  onClick={addPricingTier}
+                  className="rounded-lg border border-[#d0d5dd] px-3 py-1 text-xs font-semibold hover:bg-[#f9fafb]"
+                >
+                  + Add Tier
+                </button>
+              </div>
+              {pricingTiers.length === 0 ? (
+                <p className="text-xs text-[#525c68]">No pricing tiers configured yet.</p>
+              ) : (
+                <div className="space-y-3">
+                  {pricingTiers.map((tier, idx) => (
+                    <div key={tier.id} className="rounded-lg border border-[#e4e7ec] bg-[#f9fafb] p-3 space-y-2">
+                      <div className="grid grid-cols-3 gap-2">
+                        <input
+                          type="text"
+                          value={tier.name}
+                          onChange={(e) => {
+                            const updated = [...pricingTiers];
+                            updated[idx] = { ...tier, name: e.target.value };
+                            setDraftConfig({
+                              ...draftConfig,
+                              website: {
+                                ...draftConfig.website,
+                                sections: {
+                                  ...draftConfig.website.sections,
+                                  pricing: {
+                                    ...draftConfig.website.sections.pricing,
+                                    tiers: updated,
+                                  },
+                                },
+                              },
+                            });
+                          }}
+                          placeholder="Tier name"
+                          className="rounded border border-[#d0d5dd] bg-white px-2 py-1 text-xs"
+                        />
+                        <input
+                          type="text"
+                          value={tier.price}
+                          onChange={(e) => {
+                            const updated = [...pricingTiers];
+                            updated[idx] = { ...tier, price: e.target.value };
+                            setDraftConfig({
+                              ...draftConfig,
+                              website: {
+                                ...draftConfig.website,
+                                sections: {
+                                  ...draftConfig.website.sections,
+                                  pricing: {
+                                    ...draftConfig.website.sections.pricing,
+                                    tiers: updated,
+                                  },
+                                },
+                              },
+                            });
+                          }}
+                          placeholder="$299"
+                          className="rounded border border-[#d0d5dd] bg-white px-2 py-1 text-xs"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const updated = pricingTiers.filter((_, i) => i !== idx);
+                            setDraftConfig({
+                              ...draftConfig,
+                              website: {
+                                ...draftConfig.website,
+                                sections: {
+                                  ...draftConfig.website.sections,
+                                  pricing: {
+                                    ...draftConfig.website.sections.pricing,
+                                    tiers: updated,
+                                  },
+                                },
+                              },
+                            });
+                          }}
+                          className="text-right text-xs font-medium text-red-700 hover:underline"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        value={tier.description ?? ''}
+                        onChange={(e) => {
+                          const updated = [...pricingTiers];
+                          updated[idx] = { ...tier, description: e.target.value };
+                          setDraftConfig({
+                            ...draftConfig,
+                            website: {
+                              ...draftConfig.website,
+                              sections: {
+                                ...draftConfig.website.sections,
+                                pricing: {
+                                  ...draftConfig.website.sections.pricing,
+                                  tiers: updated,
+                                },
+                              },
+                            },
+                          });
+                        }}
+                        placeholder="Summary"
+                        className="w-full rounded border border-[#d0d5dd] bg-white px-2 py-1 text-xs"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* FAQ & Stats */}
+            <div className="rounded-xl border border-[#e4e7ec] bg-white p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-semibold uppercase tracking-wider text-[#525c68]">
+                  FAQ ({faqItems.length}) &amp; Stats ({statsItems.length})
+                </h3>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={addStatItem}
+                    className="rounded-lg border border-[#d0d5dd] px-3 py-1 text-xs font-semibold hover:bg-[#f9fafb]"
+                  >
+                    + Stat
+                  </button>
+                  <button
+                    type="button"
+                    onClick={addFaqItem}
+                    className="rounded-lg border border-[#d0d5dd] px-3 py-1 text-xs font-semibold hover:bg-[#f9fafb]"
+                  >
+                    + FAQ
+                  </button>
+                </div>
+              </div>
+
+              {statsItems.map((stat, idx) => (
+                <div key={stat.id} className="grid grid-cols-5 gap-2 rounded-lg border border-[#e4e7ec] bg-[#f9fafb] p-2.5 text-xs">
+                  <input
+                    type="text"
+                    value={stat.value}
+                    onChange={(e) => {
+                      const updated = [...statsItems];
+                      updated[idx] = { ...stat, value: e.target.value };
+                      setDraftConfig({
+                        ...draftConfig,
+                        website: {
+                          ...draftConfig.website,
+                          sections: {
+                            ...draftConfig.website.sections,
+                            stats: { ...draftConfig.website.sections.stats, items: updated },
+                          },
+                        },
+                      });
+                    }}
+                    className="rounded border border-[#d0d5dd] bg-white px-2 py-1 font-bold"
+                  />
+                  <input
+                    type="text"
+                    value={stat.label}
+                    onChange={(e) => {
+                      const updated = [...statsItems];
+                      updated[idx] = { ...stat, label: e.target.value };
+                      setDraftConfig({
+                        ...draftConfig,
+                        website: {
+                          ...draftConfig.website,
+                          sections: {
+                            ...draftConfig.website.sections,
+                            stats: { ...draftConfig.website.sections.stats, items: updated },
+                          },
+                        },
+                      });
+                    }}
+                    className="col-span-3 rounded border border-[#d0d5dd] bg-white px-2 py-1"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const updated = statsItems.filter((_, i) => i !== idx);
+                      setDraftConfig({
+                        ...draftConfig,
+                        website: {
+                          ...draftConfig.website,
+                          sections: {
+                            ...draftConfig.website.sections,
+                            stats: { ...draftConfig.website.sections.stats, items: updated },
+                          },
+                        },
+                      });
+                    }}
+                    className="text-right font-medium text-red-700 hover:underline"
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+
+              {faqItems.map((faq, idx) => (
+                <div key={faq.id} className="rounded-lg border border-[#e4e7ec] bg-[#f9fafb] p-3 space-y-2 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <input
+                      type="text"
+                      value={faq.question}
+                      onChange={(e) => {
+                        const updated = [...faqItems];
+                        updated[idx] = { ...faq, question: e.target.value };
+                        setDraftConfig({
+                          ...draftConfig,
+                          website: {
+                            ...draftConfig.website,
+                            sections: {
+                              ...draftConfig.website.sections,
+                              faq: { ...draftConfig.website.sections.faq, items: updated },
+                            },
+                          },
+                        });
+                      }}
+                      className="flex-1 rounded border border-[#d0d5dd] bg-white px-2 py-1 font-semibold"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const updated = faqItems.filter((_, i) => i !== idx);
+                        setDraftConfig({
+                          ...draftConfig,
+                          website: {
+                            ...draftConfig.website,
+                            sections: {
+                              ...draftConfig.website.sections,
+                              faq: { ...draftConfig.website.sections.faq, items: updated },
+                            },
+                          },
+                        });
+                      }}
+                      className="font-medium text-red-700 hover:underline"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                  <textarea
+                    rows={2}
+                    value={faq.answer}
+                    onChange={(e) => {
+                      const updated = [...faqItems];
+                      updated[idx] = { ...faq, answer: e.target.value };
+                      setDraftConfig({
+                        ...draftConfig,
+                        website: {
+                          ...draftConfig.website,
+                          sections: {
+                            ...draftConfig.website.sections,
+                            faq: { ...draftConfig.website.sections.faq, items: updated },
+                          },
+                        },
+                      });
+                    }}
+                    className="w-full rounded border border-[#d0d5dd] bg-white px-2 py-1"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Custom Content Blocks */}
+          <div className="rounded-xl border border-[#e4e7ec] bg-white p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold uppercase tracking-wider text-[#525c68]">
+                Custom Content Blocks ({customBlocks.length})
+              </h3>
+              <button
+                type="button"
+                onClick={addCustomBlock}
+                className="rounded-lg border border-[#d0d5dd] px-3 py-1.5 text-xs font-semibold hover:bg-[#f9fafb]"
+              >
+                + Add Custom Block
+              </button>
+            </div>
+            {customBlocks.length === 0 ? (
+              <p className="text-xs text-[#525c68]">
+                Add business-specific editorial sections, process breakdowns, or compliance highlights.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {customBlocks.map((block, idx) => (
+                  <div key={block.id} className="rounded-lg border border-[#e4e7ec] bg-[#f9fafb] p-4 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <input
+                        type="text"
+                        value={block.title}
+                        onChange={(e) => {
+                          const updated = [...customBlocks];
+                          updated[idx] = { ...block, title: e.target.value };
+                          setDraftConfig({
+                            ...draftConfig,
+                            website: {
+                              ...draftConfig.website,
+                              sections: { ...draftConfig.website.sections, customBlocks: updated },
+                            },
+                          });
+                        }}
+                        className="flex-1 rounded border border-[#d0d5dd] bg-white px-2.5 py-1.5 text-sm font-semibold"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const updated = customBlocks.filter((_, i) => i !== idx);
+                          setDraftConfig({
+                            ...draftConfig,
+                            website: {
+                              ...draftConfig.website,
+                              sections: { ...draftConfig.website.sections, customBlocks: updated },
+                            },
+                          });
+                        }}
+                        className="text-xs font-medium text-red-700 hover:underline"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={block.body}
+                      onChange={(e) => {
+                        const updated = [...customBlocks];
+                        updated[idx] = { ...block, body: e.target.value };
+                        setDraftConfig({
+                          ...draftConfig,
+                          website: {
+                            ...draftConfig.website,
+                            sections: { ...draftConfig.website.sections, customBlocks: updated },
+                          },
+                        });
+                      }}
+                      className="w-full rounded border border-[#d0d5dd] bg-white px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           {/* Save & JSON Inspector */}
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#e4e7ec] bg-white p-5">
             <button
@@ -1038,7 +2209,262 @@ export function ClientWorkspace({
         </div>
       ) : null}
 
-      {/* TAB 2: ASSETS */}
+      {/* TAB 2: BRANDING & TYPOGRAPHY */}
+      {activeTab === 'design' ? (
+        <div className="space-y-6">
+          <div className="rounded-xl border border-[#e4e7ec] bg-white p-6 space-y-5">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-[#525c68]">
+              Color Palette Tokens
+            </h3>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {(
+                [
+                  { key: 'primary', label: 'Primary' },
+                  { key: 'secondary', label: 'Secondary' },
+                  { key: 'accent', label: 'Accent CTA' },
+                  { key: 'background', label: 'Page Background' },
+                  { key: 'surface', label: 'Card Surface' },
+                  { key: 'text', label: 'Body Text' },
+                  { key: 'mutedText', label: 'Muted Text' },
+                ] as const
+              ).map((entry) => (
+                <div key={entry.key}>
+                  <label className="block text-xs font-semibold text-[#344054]">
+                    {entry.label}
+                  </label>
+                  <div className="mt-1.5 flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={draftConfig.branding.colors[entry.key]}
+                      onChange={(e) =>
+                        setDraftConfig({
+                          ...draftConfig,
+                          branding: {
+                            ...draftConfig.branding,
+                            colors: {
+                              ...draftConfig.branding.colors,
+                              [entry.key]: e.target.value,
+                            },
+                          },
+                        })
+                      }
+                      className="h-9 w-11 cursor-pointer rounded border border-[#d0d5dd]"
+                    />
+                    <input
+                      type="text"
+                      value={draftConfig.branding.colors[entry.key]}
+                      onChange={(e) =>
+                        setDraftConfig({
+                          ...draftConfig,
+                          branding: {
+                            ...draftConfig.branding,
+                            colors: {
+                              ...draftConfig.branding.colors,
+                              [entry.key]: e.target.value,
+                            },
+                          },
+                        })
+                      }
+                      className="w-full rounded-lg border border-[#d0d5dd] font-mono px-2.5 py-1.5 text-xs"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[#e4e7ec] bg-white p-6 space-y-5">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-[#525c68]">
+              Typography, Corners &amp; Surface Mode
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {FONT_PAIRING_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() =>
+                    setDraftConfig({
+                      ...draftConfig,
+                      branding: {
+                        ...draftConfig.branding,
+                        typography: {
+                          ...draftConfig.branding.typography,
+                          headingFont: preset.headingFont,
+                          bodyFont: preset.bodyFont,
+                        },
+                      },
+                    })
+                  }
+                  className="rounded-lg border border-[#d0d5dd] bg-[#f9fafb] px-3 py-1.5 text-xs font-medium text-[#14171a] hover:border-[#1b4332]"
+                >
+                  Apply: {preset.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <label className="block text-xs font-semibold text-[#344054]">Heading Font Stack</label>
+                <input
+                  type="text"
+                  value={draftConfig.branding.typography?.headingFont ?? ''}
+                  placeholder="Default system stack"
+                  onChange={(e) =>
+                    setDraftConfig({
+                      ...draftConfig,
+                      branding: {
+                        ...draftConfig.branding,
+                        typography: {
+                          ...draftConfig.branding.typography,
+                          headingFont: e.target.value || undefined,
+                        },
+                      },
+                    })
+                  }
+                  className="mt-1 w-full rounded-lg border border-[#d0d5dd] font-mono px-3 py-2 text-xs"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#344054]">Body Font Stack</label>
+                <input
+                  type="text"
+                  value={draftConfig.branding.typography?.bodyFont ?? ''}
+                  placeholder="Default system stack"
+                  onChange={(e) =>
+                    setDraftConfig({
+                      ...draftConfig,
+                      branding: {
+                        ...draftConfig.branding,
+                        typography: {
+                          ...draftConfig.branding.typography,
+                          bodyFont: e.target.value || undefined,
+                        },
+                      },
+                    })
+                  }
+                  className="mt-1 w-full rounded-lg border border-[#d0d5dd] font-mono px-3 py-2 text-xs"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div>
+                <label className="block text-xs font-semibold text-[#344054]">Typography Scale</label>
+                <select
+                  value={draftConfig.branding.typography?.scale ?? 'standard'}
+                  onChange={(e) =>
+                    setDraftConfig({
+                      ...draftConfig,
+                      branding: {
+                        ...draftConfig.branding,
+                        typography: {
+                          ...draftConfig.branding.typography,
+                          scale: e.target.value as 'compact' | 'standard' | 'relaxed',
+                        },
+                      },
+                    })
+                  }
+                  className="mt-1 w-full rounded-lg border border-[#d0d5dd] bg-white px-3 py-2 text-sm"
+                >
+                  <option value="compact">Compact</option>
+                  <option value="standard">Standard</option>
+                  <option value="relaxed">Relaxed (Editorial)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#344054]">Corner Radius</label>
+                <select
+                  value={draftConfig.branding.borderRadius ?? 'md'}
+                  onChange={(e) =>
+                    setDraftConfig({
+                      ...draftConfig,
+                      branding: {
+                        ...draftConfig.branding,
+                        borderRadius: e.target.value as 'none' | 'sm' | 'md' | 'lg' | 'full',
+                      },
+                    })
+                  }
+                  className="mt-1 w-full rounded-lg border border-[#d0d5dd] bg-white px-3 py-2 text-sm"
+                >
+                  <option value="none">Sharp (0px)</option>
+                  <option value="sm">Subtle (4px)</option>
+                  <option value="md">Balanced (8px)</option>
+                  <option value="lg">Rounded (14px)</option>
+                  <option value="full">Pill / Soft</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#344054]">Color Mode</label>
+                <select
+                  value={draftConfig.branding.colorMode ?? 'light'}
+                  onChange={(e) =>
+                    setDraftConfig({
+                      ...draftConfig,
+                      branding: {
+                        ...draftConfig.branding,
+                        colorMode: e.target.value as 'light' | 'dark' | 'system',
+                      },
+                    })
+                  }
+                  className="mt-1 w-full rounded-lg border border-[#d0d5dd] bg-white px-3 py-2 text-sm"
+                >
+                  <option value="light">Light</option>
+                  <option value="dark">Dark</option>
+                  <option value="system">System</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[#e4e7ec] bg-white p-6 space-y-4">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-[#525c68]">
+              SEO &amp; Social Metadata
+            </h3>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <label className="block text-xs font-semibold text-[#344054]">Default Page Title</label>
+                <input
+                  type="text"
+                  value={draftConfig.seo.defaultTitle}
+                  onChange={(e) =>
+                    setDraftConfig({
+                      ...draftConfig,
+                      seo: { ...draftConfig.seo, defaultTitle: e.target.value },
+                    })
+                  }
+                  className="mt-1 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#344054]">Default Meta Description</label>
+                <input
+                  type="text"
+                  value={draftConfig.seo.defaultDescription}
+                  onChange={(e) =>
+                    setDraftConfig({
+                      ...draftConfig,
+                      seo: { ...draftConfig.seo, defaultDescription: e.target.value },
+                    })
+                  }
+                  className="mt-1 w-full rounded-lg border border-[#d0d5dd] px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end pt-2">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => saveConfigChanges(draftConfig, 'Branding and SEO settings saved.')}
+                className="rounded-lg bg-[#1b4332] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#143326] disabled:opacity-60"
+              >
+                {saving ? 'Saving...' : 'Save Branding & Typography'}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* TAB 3: ASSETS */}
       {activeTab === 'assets' ? (
         <div className="space-y-6">
           <form
@@ -1063,8 +2489,8 @@ export function ClientWorkspace({
                 >
                   <option value="logo">Logo</option>
                   <option value="hero">Hero Banner</option>
-                  <option value="service">Service Photo</option>
-                  <option value="gallery">Gallery Project</option>
+                  <option value="service">Offering Photo</option>
+                  <option value="gallery">Showcase Project</option>
                   <option value="team">Team / About Photo</option>
                   <option value="og">OpenGraph Share Image</option>
                   <option value="other">Other</option>
@@ -1072,7 +2498,7 @@ export function ClientWorkspace({
               </div>
               {assetCategory === 'service' && draftConfig.services.length > 0 ? (
                 <div>
-                  <label className="block text-xs font-semibold text-[#344054]">Target Service</label>
+                  <label className="block text-xs font-semibold text-[#344054]">Target Offering</label>
                   <select
                     value={uploadServiceId || draftConfig.services[0]?.id || ''}
                     onChange={(e) => setUploadServiceId(e.target.value)}
@@ -1122,7 +2548,7 @@ export function ClientWorkspace({
           {/* Current Image Bindings Overview */}
           <div className="rounded-xl border border-[#e4e7ec] bg-white p-6">
             <h3 className="text-sm font-semibold uppercase tracking-wider text-[#525c68]">
-              Active Website Image Bindings
+              Active Image Bindings
             </h3>
             <div className="mt-4 grid gap-4 md:grid-cols-3">
               {(
@@ -1173,7 +2599,7 @@ export function ClientWorkspace({
             <div className="mt-4 grid gap-4 md:grid-cols-3">
               <div className="rounded-lg border border-[#e4e7ec] bg-[#f9fafb] p-3">
                 <p className="text-xs font-semibold text-[#14171a]">
-                  Service Photos ({draftConfig.services.filter((s) => s.image).length}/
+                  Offering Photos ({draftConfig.services.filter((s) => s.image).length}/
                   {draftConfig.services.length})
                 </p>
                 {draftConfig.services.some((s) => s.image) ? (
@@ -1201,13 +2627,13 @@ export function ClientWorkspace({
                       ))}
                   </ul>
                 ) : (
-                  <p className="mt-1 text-xs text-[#525c68]">No service photos assigned yet.</p>
+                  <p className="mt-1 text-xs text-[#525c68]">No offering photos assigned yet.</p>
                 )}
               </div>
 
               <div className="rounded-lg border border-[#e4e7ec] bg-[#f9fafb] p-3">
                 <p className="text-xs font-semibold text-[#14171a]">
-                  Gallery Projects ({draftConfig.gallery.length})
+                  Showcase Items ({draftConfig.gallery.length})
                 </p>
                 {draftConfig.gallery.length > 0 ? (
                   <ul className="mt-2 space-y-2">
@@ -1232,7 +2658,7 @@ export function ClientWorkspace({
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-1 text-xs text-[#525c68]">No gallery photos added yet.</p>
+                  <p className="mt-1 text-xs text-[#525c68]">No showcase photos added yet.</p>
                 )}
               </div>
 
@@ -1338,7 +2764,7 @@ export function ClientWorkspace({
                         onClick={() => assignAssetToConfig(asset, { type: 'gallery' })}
                         className="rounded border border-[#d0d5dd] px-2 py-1 text-xs font-medium hover:bg-[#f9fafb]"
                       >
-                        + Gallery
+                        + Showcase
                       </button>
                       <button
                         type="button"
@@ -1377,7 +2803,7 @@ export function ClientWorkspace({
                           }
                           className="shrink-0 rounded border border-[#d0d5dd] px-2 py-1 text-xs font-medium hover:bg-[#f9fafb]"
                         >
-                          Bind Service
+                          Bind Offering
                         </button>
                       </div>
                     ) : null}
@@ -1411,7 +2837,7 @@ export function ClientWorkspace({
         </div>
       ) : null}
 
-      {/* TAB 3: LIVE PREVIEW */}
+      {/* TAB 4: LIVE PREVIEW */}
       {activeTab === 'preview' ? (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#e4e7ec] bg-white p-4">
@@ -1495,7 +2921,7 @@ export function ClientWorkspace({
         </div>
       ) : null}
 
-      {/* TAB 4: PACKAGE & BILLING */}
+      {/* TAB 5: PACKAGE & BILLING */}
       {activeTab === 'billing' ? (
         <form
           onSubmit={handleSaveBilling}
@@ -1567,7 +2993,7 @@ export function ClientWorkspace({
         </form>
       ) : null}
 
-      {/* TAB 5: VALIDATE, BUILD & EXPLICIT-APPROVAL DEPLOY */}
+      {/* TAB 6: VALIDATE, BUILD & EXPLICIT-APPROVAL DEPLOY */}
       {activeTab === 'deploy' ? (
         <div className="space-y-6">
           <div className="grid gap-6 lg:grid-cols-3">

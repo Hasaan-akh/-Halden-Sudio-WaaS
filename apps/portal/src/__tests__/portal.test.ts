@@ -883,4 +883,120 @@ describe('Halden Portal auth, client onboarding, asset isolation & deploy contro
     assert.equal(delBody.ok, true);
     assert.equal(delBody.client.config.services[0]?.image, undefined);
   });
+
+  it('creates, updates, previews, and binds assets for non-landscaping and web-application client projects', async () => {
+    const { storage } = makeTempStorage();
+    const env = {
+      HALDEN_ADMIN_PASSWORD: 'test-admin-passphrase',
+      HALDEN_SESSION_SECRET: 'test-session-signing-secret-value',
+    };
+
+    const loginRes = await handleAuthLogin(
+      new Request('http://localhost:3000/api/admin/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', host: 'localhost:3000' },
+        body: JSON.stringify({ password: 'test-admin-passphrase' }),
+      }),
+      { storage, env }
+    );
+    const cookie = extractCookieValue(loginRes.headers.get('set-cookie'));
+
+    // Create a remote/online custom-industry Web Application client (no address, no serviceAreas)
+    const createAppRes = await handleCreateClient(
+      new Request('http://localhost:3000/api/admin/clients', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', host: 'localhost:3000', cookie },
+        body: JSON.stringify({
+          onboarding: {
+            clientId: 'verve-booking-app',
+            projectType: 'web-application',
+            businessName: 'Verve Studio Suite',
+            industry: 'education',
+            industryLabel: 'Music Academy & Lesson Portal',
+            niche: 'Online & in-person music instruction',
+            businessModel: 'Monthly Tuition Subscription',
+            description: 'Student lesson portal, scheduling, and billing overview for music schools.',
+            primaryDomain: 'vervestudio.example',
+            phone: '(512) 555-0194',
+            email: 'admin@vervestudio.example',
+            leadHandling: { mode: 'email' },
+            structureMode: 'multi-page',
+            enabledPages: ['home', 'services', 'pricing', 'faq', 'app', 'contact', 'estimate'],
+            appSpec: {
+              appTitle: 'Verve Student & Instructor App',
+              selectedModules: ['customer-portal', 'booking-system', 'dashboard'],
+              customModuleNames: ['Practice Log Tracker'],
+            },
+          },
+          packageTier: 'pro',
+          paymentStatus: 'paid',
+        }),
+      }),
+      { storage, env }
+    );
+    assert.equal(createAppRes.status, 201);
+    const createdApp = (await createAppRes.json()) as {
+      client: {
+        clientId: string;
+        config: {
+          business: { industry: string; projectType?: string };
+          website: {
+            sections: {
+              pricing?: { tiers: Array<{ id: string; name: string }> };
+              customBlocks?: Array<{ id: string }>;
+            };
+          };
+          applicationSpec?: { modules: Array<{ id: string }> };
+        };
+        previewRoutes: string[];
+      };
+    };
+
+    assert.equal(createdApp.client.config.business.industry, 'education');
+    assert.equal(createdApp.client.config.business.projectType, 'web-application');
+    assert.equal(createdApp.client.config.applicationSpec?.modules.length, 4);
+    assert.ok(createdApp.client.previewRoutes.includes('/pricing'));
+    assert.ok(createdApp.client.previewRoutes.includes('/faq'));
+    assert.ok(createdApp.client.previewRoutes.includes('/app'));
+
+    const appRoute = resolvePreviewRoute(createdApp.client.config as never, ['app']);
+    assert.equal(appRoute?.kind, 'page');
+    if (appRoute?.kind === 'page') {
+      assert.ok(appRoute.sections.includes('appBlueprint'));
+    }
+
+    // Upload a hero asset and bind it cleanly to the non-landscaping web-app config
+    const heroForm = new FormData();
+    heroForm.set('category', 'hero');
+    heroForm.set('file', new File([createValidPngBytes()], 'studio-hero.png', { type: 'image/png' }));
+    const heroUploadRes = await handleUploadAsset(
+      new Request('http://localhost:3000/api/admin/clients/verve-booking-app/assets', {
+        method: 'POST',
+        headers: { host: 'localhost:3000', cookie },
+        body: heroForm,
+      }),
+      'verve-booking-app',
+      { storage, env }
+    );
+    assert.equal(heroUploadRes.status, 201);
+    const heroUpload = (await heroUploadRes.json()) as {
+      asset: { publicUrl: string; filename: string; id: string; storageKey: string };
+    };
+
+    const withAsset = assignAssetToSlotInConfig(
+      createdApp.client.config as never,
+      heroUpload.asset as never,
+      { type: 'hero' }
+    );
+    const updateRes = await handleUpdateClient(
+      new Request('http://localhost:3000/api/admin/clients/verve-booking-app', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', host: 'localhost:3000', cookie },
+        body: JSON.stringify({ config: withAsset }),
+      }),
+      'verve-booking-app',
+      { storage, env }
+    );
+    assert.equal(updateRes.status, 200);
+  });
 });

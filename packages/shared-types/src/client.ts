@@ -8,13 +8,22 @@ import type {
 } from './common.js';
 
 /**
- * Core business identity and metadata common to any local service client.
+ * Digital product category generated or blueprinted by Halden Studio.
+ */
+export type ProjectType = 'website' | 'web-application';
+
+/**
+ * Core business identity and metadata common to any business or digital product client.
  */
 export interface BusinessInfo {
   id: Slug;
   legalName: string;
   displayName: string;
   industry: Slug;
+  projectType?: ProjectType;
+  industryLabel?: string;
+  niche?: string;
+  businessModel?: string;
   tagline?: string;
   description: string;
   establishedYear?: number;
@@ -70,7 +79,7 @@ export interface SocialLink {
 export type WebsiteStructureMode = 'single-page' | 'multi-page';
 
 /**
- * Supported multi-page route keys for local service websites.
+ * Built-in and custom multi-page route keys.
  */
 export type WebsitePageKey =
   | 'home'
@@ -79,7 +88,11 @@ export type WebsitePageKey =
   | 'projects'
   | 'reviews'
   | 'contact'
-  | 'estimate';
+  | 'estimate'
+  | 'pricing'
+  | 'faq'
+  | 'app'
+  | (string & {});
 
 /**
  * Per-page configuration used when website structure is multi-page.
@@ -91,6 +104,7 @@ export interface WebsitePageConfig {
   title: string;
   description?: string;
   enabled: boolean;
+  sections?: string[];
 }
 
 /**
@@ -128,6 +142,169 @@ export interface AboutSectionConfig {
 }
 
 /**
+ * Generic trust/highlight bar items for any business type.
+ */
+export interface TrustBarSectionConfig {
+  heading?: string;
+  items: Array<{
+    id: Slug;
+    label: string;
+    value?: string;
+    detail?: string;
+  }>;
+}
+
+/**
+ * Key metrics / performance / proof strip.
+ */
+export interface StatsSectionConfig {
+  sectionTitle?: string;
+  sectionSubtitle?: string;
+  items: Array<{
+    id: Slug;
+    label: string;
+    value: string;
+    note?: string;
+  }>;
+}
+
+/**
+ * Pricing tier / package item.
+ */
+export interface PricingTierItem {
+  id: Slug;
+  name: string;
+  price: string;
+  billingPeriod?: string;
+  description?: string;
+  features: string[];
+  cta?: ActionLink;
+  highlighted?: boolean;
+}
+
+/**
+ * Pricing / plans section configuration.
+ */
+export interface PricingSectionConfig {
+  sectionTitle?: string;
+  sectionSubtitle?: string;
+  tiers: PricingTierItem[];
+}
+
+/**
+ * Frequently asked question item.
+ */
+export interface FaqItem {
+  id: Slug;
+  question: string;
+  answer: string;
+}
+
+/**
+ * FAQ section configuration.
+ */
+export interface FaqSectionConfig {
+  sectionTitle?: string;
+  sectionSubtitle?: string;
+  items: FaqItem[];
+}
+
+/**
+ * Custom content block for flexible business-specific sections.
+ */
+export interface CustomBlockItem {
+  id: Slug;
+  title: string;
+  subtitle?: string;
+  body: string;
+  layout?: 'text' | 'split' | 'cards' | 'cta';
+  bulletPoints?: string[];
+  image?: ImageAsset;
+  cta?: ActionLink;
+}
+
+export interface OfferingsSectionDisplayConfig {
+  sectionTitle?: string;
+  sectionSubtitle?: string;
+  itemLabel?: string;
+  showPricing?: boolean;
+}
+
+export interface AreasSectionDisplayConfig {
+  sectionTitle?: string;
+  sectionSubtitle?: string;
+}
+
+export interface GallerySectionDisplayConfig {
+  sectionTitle?: string;
+  sectionSubtitle?: string;
+}
+
+export interface TestimonialsSectionDisplayConfig {
+  sectionTitle?: string;
+  sectionSubtitle?: string;
+}
+
+/**
+ * Configurable inquiry / lead form copy for any business domain.
+ */
+export interface InquirySectionConfig {
+  sectionTitle?: string;
+  sectionSubtitle?: string;
+  scopeFieldLabel?: string;
+  scopeFieldPlaceholder?: string;
+  scopeOptions?: string[];
+  submitLabel?: string;
+  emailCapabilityNote?: string;
+}
+
+export type ApplicationModuleKind =
+  | 'customer-portal'
+  | 'booking-system'
+  | 'dashboard'
+  | 'user-auth'
+  | 'data-management'
+  | 'workflow'
+  | 'custom';
+
+export type ApplicationImplementationStatus = 'static-ui-preview' | 'blueprint-only';
+
+/**
+ * Individual web-application module specification with explicit runtime capability flags.
+ */
+export interface ApplicationModuleSpec {
+  id: Slug;
+  kind: ApplicationModuleKind;
+  name: string;
+  description: string;
+  routePath?: string;
+  userRoles: string[];
+  implementationStatus: ApplicationImplementationStatus;
+  requiresBackend: boolean;
+  requiresDatabase: boolean;
+  requiresAuth: boolean;
+  requiresEmail?: boolean;
+  previewMetrics?: Array<{ label: string; value: string }>;
+  sampleRecords?: Array<{ title: string; status: string; detail?: string }>;
+}
+
+/**
+ * Blueprint & preview metadata for web-application projects.
+ */
+export interface ApplicationSpecConfig {
+  appTitle: string;
+  appSummary: string;
+  primaryRoles: string[];
+  modules: ApplicationModuleSpec[];
+  integrationRequirements: {
+    backend: string;
+    database: string;
+    authentication: string;
+    emailDelivery: string;
+  };
+}
+
+/**
  * Generic lead routing configuration for inquiry submissions.
  */
 export interface LeadRoutingConfig {
@@ -151,7 +328,7 @@ export interface ContactInfo {
 }
 
 /**
- * Generic service offering item independent of any specific industry.
+ * Generic service, product, or offering item independent of any specific industry.
  */
 export interface ServiceItem {
   id: Slug;
@@ -167,7 +344,7 @@ export interface ServiceItem {
 }
 
 /**
- * Geographic area served by the business.
+ * Geographic area or market served by the business.
  */
 export interface ServiceArea {
   id: Slug;
@@ -244,6 +421,16 @@ export interface WebsiteConfig {
       backgroundImage?: ImageAsset;
     };
     about?: AboutSectionConfig;
+    trustBar?: TrustBarSectionConfig;
+    stats?: StatsSectionConfig;
+    pricing?: PricingSectionConfig;
+    faq?: FaqSectionConfig;
+    customBlocks?: CustomBlockItem[];
+    offeringsConfig?: OfferingsSectionDisplayConfig;
+    areasConfig?: AreasSectionDisplayConfig;
+    galleryConfig?: GallerySectionDisplayConfig;
+    testimonialsConfig?: TestimonialsSectionDisplayConfig;
+    inquiryConfig?: InquirySectionConfig;
     enabledSections: string[];
   };
   footer: {
@@ -276,6 +463,7 @@ export interface ClientConfig<
   seo: SeoConfig;
   website: WebsiteConfig;
   industryConfig?: TIndustryConfig;
+  applicationSpec?: ApplicationSpecConfig;
 }
 
 /**

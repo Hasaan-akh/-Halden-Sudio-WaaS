@@ -2,10 +2,15 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import {
+  BusinessInquirySection,
   LandscapingEstimateSection,
   type LandscapingConversionConfig,
 } from '@halden-studio/industries';
-import type { ContactInfo } from '@halden-studio/shared-types';
+import type {
+  ContactInfo,
+  InquirySectionConfig,
+  ServiceItem,
+} from '@halden-studio/shared-types';
 import {
   DEFAULT_LEAD_ENDPOINT,
   buildWhatsAppLeadUrl,
@@ -16,7 +21,9 @@ export interface LeadEstimateSectionClientProps {
   siteId: string;
   businessName?: string;
   contact: Omit<ContactInfo, 'leadRouting'>;
-  conversion: LandscapingConversionConfig;
+  conversion?: LandscapingConversionConfig;
+  services?: ServiceItem[];
+  inquiryConfig?: InquirySectionConfig;
   endpoint?: string;
 }
 
@@ -40,9 +47,11 @@ declare global {
 
 export function LeadEstimateSectionClient({
   siteId,
-  businessName = 'our landscaping team',
+  businessName = 'our team',
   contact,
   conversion,
+  services = [],
+  inquiryConfig,
   endpoint = process.env.NEXT_PUBLIC_LEAD_ENDPOINT ?? DEFAULT_LEAD_ENDPOINT,
 }: LeadEstimateSectionClientProps) {
   const leadHandling = contact.leadHandling;
@@ -99,7 +108,7 @@ export function LeadEstimateSectionClient({
       phone: String(formData.get('phone') ?? ''),
       email: String(formData.get('email') ?? ''),
       projectType: String(formData.get('projectType') ?? ''),
-      propertySize: String(formData.get('propertySize') ?? ''),
+      propertySize: String(formData.get('propertySize') ?? '') || 'General',
       timeline: String(formData.get('timeline') ?? '') || undefined,
       budgetRange: String(formData.get('budgetRange') ?? '') || undefined,
       preferredContactMethod:
@@ -127,7 +136,7 @@ export function LeadEstimateSectionClient({
     }
 
     if (
-      conversion.estimateFormConfig.requireAddress &&
+      conversion?.estimateFormConfig.requireAddress &&
       !validation.data.propertyAddress
     ) {
       setState({
@@ -198,7 +207,9 @@ export function LeadEstimateSectionClient({
       }
       setState({
         status: 'success',
-        message: `Thank you! Your estimate request was received. ${conversion.responseTimePromise}.`,
+        message: conversion
+          ? `Thank you! Your estimate request was received. ${conversion.responseTimePromise}.`
+          : 'Thank you! Your inquiry was received by the submission endpoint.',
       });
     } catch {
       setState({
@@ -264,7 +275,7 @@ export function LeadEstimateSectionClient({
           >
             <p>
               {state.status === 'submitting'
-                ? 'Sending your estimate request...'
+                ? 'Sending your inquiry...'
                 : state.message}
             </p>
             {state.status === 'whatsapp-ready' ? (
@@ -287,10 +298,38 @@ export function LeadEstimateSectionClient({
       </div>
     ) : undefined;
 
+  if (conversion) {
+    return (
+      <LandscapingEstimateSection
+        contact={contact}
+        conversion={conversion}
+        formAction={activeChannel === 'email' ? endpoint : undefined}
+        formMethod={activeChannel === 'email' ? 'post' : undefined}
+        onSubmit={handleSubmit}
+        formHeaderSlot={formHeaderSlot}
+        formFooterSlot={formFooterSlot}
+        isSubmitting={state.status === 'submitting'}
+        requireEmail={activeChannel !== 'whatsapp'}
+        submitLabel={
+          activeChannel === 'whatsapp'
+            ? 'Prepare WhatsApp Message'
+            : conversion.estimateCtaLabel
+        }
+        submitHelperText={
+          activeChannel === 'whatsapp'
+            ? 'Opens a pre-filled WhatsApp summary; press Send inside WhatsApp to deliver.'
+            : 'Your estimate request goes directly to our local team.'
+        }
+        hideForm={configuredMode === 'manual'}
+      />
+    );
+  }
+
   return (
-    <LandscapingEstimateSection
+    <BusinessInquirySection
       contact={contact}
-      conversion={conversion}
+      services={services}
+      inquiryConfig={inquiryConfig}
       formAction={activeChannel === 'email' ? endpoint : undefined}
       formMethod={activeChannel === 'email' ? 'post' : undefined}
       onSubmit={handleSubmit}
@@ -301,12 +340,12 @@ export function LeadEstimateSectionClient({
       submitLabel={
         activeChannel === 'whatsapp'
           ? 'Prepare WhatsApp Message'
-          : conversion.estimateCtaLabel
+          : inquiryConfig?.submitLabel
       }
       submitHelperText={
         activeChannel === 'whatsapp'
           ? 'Opens a pre-filled WhatsApp summary; press Send inside WhatsApp to deliver.'
-          : 'Your estimate request goes directly to our local team.'
+          : 'Submits to the configured /api/leads endpoint.'
       }
       hideForm={configuredMode === 'manual'}
     />

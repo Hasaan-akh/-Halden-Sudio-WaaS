@@ -5,7 +5,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { loadClientConfig, resolveClientId } from '../lib/client-config';
-import { generateLandscapingClientConfig } from '@halden-studio/industries';
+import { generateLandscapingClientConfig, isLandscapingIndustryConfig } from '@halden-studio/industries';
 import {
   buildLocalBusinessJsonLd,
   buildPageMetadata,
@@ -42,7 +42,10 @@ describe('@halden-studio/site-engine', () => {
     assert.equal(config.business.id, 'oakridge-outdoor');
     assert.equal(config.business.industry, 'us-landscaping');
     assert.equal(config.website.primaryDomain, 'oakridgeoutdoor.example');
-    assert.equal(config.industryConfig.services.offersDesignBuild, true);
+    assert.equal(isLandscapingIndustryConfig(config), true);
+    if (isLandscapingIndustryConfig(config)) {
+      assert.equal(config.industryConfig.services.offersDesignBuild, true);
+    }
   });
 
   it('rejects missing client IDs, invalid IDs, missing files, malformed JSON, and invalid configs', () => {
@@ -182,12 +185,15 @@ describe('@halden-studio/site-engine', () => {
   it('renders accessible estimate form fields and hidden honeypot input', () => {
     const config = loadClientConfig({ clientId: 'oakridge-outdoor' });
     const { leadRouting: _leadRouting, ...publicContact } = config.contact;
+    const conversion = isLandscapingIndustryConfig(config)
+      ? config.industryConfig.conversion
+      : undefined;
 
     const html = renderToStaticMarkup(
       <LeadEstimateSectionClient
         siteId={config.business.id}
         contact={publicContact}
-        conversion={config.industryConfig.conversion}
+        conversion={conversion}
       />
     );
 
@@ -762,5 +768,75 @@ describe('@halden-studio/site-engine', () => {
       ogImages?.[0]?.url,
       'https://evergreencraft.example/images/evergreen-craft/og/share.png'
     );
+  });
+
+  it('loads, routes, builds SEO JSON-LD, and renders non-landscaping and web-application configurations', async () => {
+    const { generateGeneralClientConfig } = await import('@halden-studio/industries');
+    const appConfig = generateGeneralClientConfig({
+      clientId: 'apex-build-portal',
+      projectType: 'web-application',
+      businessName: 'Apex Build & Project Portal',
+      industry: 'construction',
+      niche: 'Commercial Tenant Improvements',
+      businessModel: 'General Contracting + Client Portal',
+      description: 'Commercial renovations, estimating, and client project milestone tracking.',
+      primaryDomain: 'apexbuild.example',
+      phone: '(602) 555-0129',
+      email: 'projects@apexbuild.example',
+      address: { city: 'Phoenix', state: 'AZ', postalCode: '85004' },
+      structureMode: 'multi-page',
+      enabledPages: ['home', 'services', 'pricing', 'faq', 'app', 'contact', 'estimate'],
+      appSpec: {
+        appTitle: 'Apex Client Milestones App',
+        selectedModules: ['customer-portal', 'dashboard', 'data-management'],
+      },
+      customBlocks: [
+        {
+          id: 'blk-safety',
+          title: 'OSHA-30 Certified Field Supervision',
+          body: 'Daily site logs and inspection photos shared with building owners.',
+          layout: 'text',
+        },
+      ],
+      stats: [{ id: 'st-sqft', value: '1.2M', label: 'Sq Ft Delivered' }],
+    });
+
+    const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'halden-general-site-'));
+    try {
+      const clientDir = path.join(tempRoot, 'apex-build-portal');
+      fs.mkdirSync(clientDir, { recursive: true });
+      fs.writeFileSync(path.join(clientDir, 'client.config.json'), JSON.stringify(appConfig));
+
+      const loaded = loadClientConfig({ clientId: 'apex-build-portal', clientsDir: tempRoot });
+      assert.equal(loaded.business.industry, 'construction');
+      assert.equal(loaded.business.projectType, 'web-application');
+
+      const routes = resolveConfiguredSiteRoutes(loaded).map((r) => r.path);
+      assert.ok(routes.includes('/pricing'));
+      assert.ok(routes.includes('/faq'));
+      assert.ok(routes.includes('/app'));
+
+      const appRoute = resolveSiteRouteBySlug(loaded, ['app']);
+      assert.equal(appRoute?.kind, 'page');
+
+      const jsonLd = buildLocalBusinessJsonLd(loaded);
+      assert.equal(jsonLd['@type'], 'GeneralContractor');
+
+      const html = renderToStaticMarkup(
+        <SiteShell config={loaded}>
+          <SectionRenderer config={loaded} />
+        </SiteShell>
+      );
+      assert.match(html, /Apex Build &amp; Project Portal/);
+      assert.match(html, /Apex Client Milestones App/);
+      assert.match(html, /OSHA-30 Certified Field Supervision/);
+      assert.match(html, /1\.2M/);
+      assert.match(html, /data-section-type="appBlueprint"/);
+      assert.match(html, /data-section-type="pricing"/);
+      assert.match(html, /data-section-type="faq"/);
+      assert.match(html, /data-section-type="customBlocks"/);
+    } finally {
+      fs.rmSync(tempRoot, { recursive: true, force: true });
+    }
   });
 });

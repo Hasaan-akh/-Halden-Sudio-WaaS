@@ -1,8 +1,12 @@
 import {
+  buildBusinessNavigation,
+  buildDefaultBusinessPages,
   buildDefaultLandscapingPages,
   buildLandscapingNavigation,
   createDefaultLandscapingHero,
-  type LandscapingClientConfig,
+  getIndustryPreset,
+  isLandscapingIndustryConfig,
+  type AnyClientConfig,
 } from '@halden-studio/industries';
 import type { ClientAssetRecord, GalleryAsset, ImageAsset } from '@halden-studio/shared-types';
 
@@ -42,22 +46,32 @@ function ensureSinglePageSection(
   return next;
 }
 
-function rebuildNavigationForConfig(config: LandscapingClientConfig): LandscapingClientConfig['website']['navigation'] {
+function rebuildNavigationForConfig(config: AnyClientConfig): AnyClientConfig['website']['navigation'] {
   const mode = config.website.structure?.mode ?? 'single-page';
   const pages = config.website.structure?.pages ?? [];
-  return buildLandscapingNavigation({
-    mode,
+  if (isLandscapingIndustryConfig(config)) {
+    return buildLandscapingNavigation({
+      mode,
+      pages,
+      enabledSections: config.website.sections.enabledSections,
+      enableLeadForm: config.website.features.enableLeadForm,
+      ctaLabel: config.website.navigation.primaryCta?.label ?? 'Free Estimate',
+    });
+  }
+  const preset = getIndustryPreset(config.business.industry);
+  return buildBusinessNavigation({
+    structureMode: mode,
     pages,
     enabledSections: config.website.sections.enabledSections,
-    enableLeadForm: config.website.features.enableLeadForm,
-    ctaLabel: config.website.navigation.primaryCta?.label ?? 'Free Estimate',
+    offeringsLabel: preset.offeringItemLabel,
+    ctaLabel: config.website.navigation.primaryCta?.label ?? preset.inquiryCtaLabel,
   });
 }
 
 function enableMultiPageKey(
-  config: LandscapingClientConfig,
+  config: AnyClientConfig,
   key: 'about' | 'projects'
-): LandscapingClientConfig['website']['structure'] {
+): AnyClientConfig['website']['structure'] {
   const current = config.website.structure;
   if (current?.mode !== 'multi-page') {
     return current;
@@ -65,13 +79,23 @@ function enableMultiPageKey(
   const existingPages =
     current.pages && current.pages.length > 0
       ? current.pages
-      : buildDefaultLandscapingPages({
-          businessName: config.business.displayName,
-          city: config.contact.address?.city ?? 'Local',
-          state: config.contact.address?.state ?? 'US',
-          includeGallery: config.website.features.enableGallery,
-          includeTestimonials: config.website.features.enableTestimonials,
-        });
+      : isLandscapingIndustryConfig(config)
+        ? buildDefaultLandscapingPages({
+            businessName: config.business.displayName,
+            city: config.contact.address?.city ?? 'Local',
+            state: config.contact.address?.state ?? 'US',
+            includeGallery: config.website.features.enableGallery,
+            includeTestimonials: config.website.features.enableTestimonials,
+          })
+        : buildDefaultBusinessPages({
+            businessName: config.business.displayName,
+            offeringsLabel: 'Services',
+            projectType: config.business.projectType ?? 'website',
+            includeGallery: config.website.features.enableGallery,
+            includeTestimonials: config.website.features.enableTestimonials,
+            includePricing: Boolean(config.website.sections.pricing?.tiers.length),
+            includeFaq: Boolean(config.website.sections.faq?.items.length),
+          });
 
   return {
     ...current,
@@ -82,10 +106,10 @@ function enableMultiPageKey(
 }
 
 export function assignAssetToSlotInConfig(
-  config: LandscapingClientConfig,
+  config: AnyClientConfig,
   asset: Pick<ClientAssetRecord, 'publicUrl' | 'filename'>,
   target: AssetAssignmentTarget
-): LandscapingClientConfig {
+): AnyClientConfig {
   const next = structuredClone(config);
   const src = asset.publicUrl;
 
@@ -103,17 +127,28 @@ export function assignAssetToSlotInConfig(
     case 'hero': {
       if (!next.website.sections.hero) {
         const isMulti = next.website.structure?.mode === 'multi-page';
-        next.website.sections.hero = createDefaultLandscapingHero({
-          businessName: next.business.displayName,
-          city: next.contact.address?.city ?? 'Local',
-          state: next.contact.address?.state ?? 'Area',
-          estimateHref: isMulti ? '/estimate' : '#estimate',
-          servicesHref: isMulti ? '/services' : '#services',
-        });
+        if (isLandscapingIndustryConfig(next)) {
+          next.website.sections.hero = createDefaultLandscapingHero({
+            businessName: next.business.displayName,
+            city: next.contact.address?.city ?? 'Local',
+            state: next.contact.address?.state ?? 'Area',
+            estimateHref: isMulti ? '/estimate' : '#estimate',
+            servicesHref: isMulti ? '/services' : '#services',
+          });
+        } else {
+          next.website.sections.hero = {
+            headline: next.business.displayName,
+            subheadline: next.business.description,
+            primaryCta: {
+              label: next.website.navigation.primaryCta?.label ?? 'Get Started',
+              href: isMulti ? '/estimate' : '#estimate',
+            },
+          };
+        }
       }
       next.website.sections.hero.backgroundImage = {
         src,
-        alt: `${next.business.displayName} featured project`,
+        alt: `${next.business.displayName} featured showcase`,
         width: 1600,
         height: 1000,
       };
@@ -138,7 +173,7 @@ export function assignAssetToSlotInConfig(
     case 'service': {
       const idx = next.services.findIndex((svc) => svc.id === target.serviceId);
       if (idx === -1) {
-        throw new Error(`Service "${target.serviceId}" not found in client configuration.`);
+        throw new Error(`Offering "${target.serviceId}" not found in client configuration.`);
       }
       const svc = next.services[idx]!;
       next.services[idx] = {
@@ -163,7 +198,7 @@ export function assignAssetToSlotInConfig(
               ...item,
               beforeImage: {
                 src,
-                alt: `${item.title ?? 'Landscaping project'} before`,
+                alt: `${item.title ?? next.business.displayName} before`,
                 width: 1200,
                 height: 800,
               },
@@ -173,7 +208,7 @@ export function assignAssetToSlotInConfig(
               ...item,
               image: {
                 src,
-                alt: item.title ? `${item.title} completed project` : `${next.business.displayName} project photo`,
+                alt: item.title ? `${item.title} showcase` : `${next.business.displayName} showcase`,
                 width: 1200,
                 height: 800,
               },
@@ -183,15 +218,17 @@ export function assignAssetToSlotInConfig(
       } else {
         const cleanTitle =
           target.title?.trim() ||
-          `${next.business.displayName} Project ${next.gallery.length + 1}`;
+          `${next.business.displayName} Showcase ${next.gallery.length + 1}`;
+        const defaultCategory =
+          target.category?.trim() || next.business.industryLabel || 'Showcase';
         const newEntry: GalleryAsset = {
           id: `project-${Date.now().toString(36)}-${next.gallery.length + 1}`,
           title: cleanTitle,
-          category: target.category?.trim() || 'Landscaping',
+          category: defaultCategory,
           featured: next.gallery.length === 0,
           image: {
             src,
-            alt: `${cleanTitle} completed landscaping photo`,
+            alt: `${cleanTitle} image`,
             width: 1200,
             height: 800,
           },
@@ -212,7 +249,7 @@ export function assignAssetToSlotInConfig(
 
     case 'team': {
       const existingAbout = next.website.sections.about;
-      const defaultStory = `${next.business.displayName} serves homeowners and commercial properties with reliable landscaping maintenance, stonework, and clear written estimates.`;
+      const defaultStory = next.business.description;
       const photo: ImageAsset = {
         src,
         alt: target.caption?.trim() || `${next.business.displayName} team photo`,
@@ -242,10 +279,10 @@ export function assignAssetToSlotInConfig(
 }
 
 export function replaceAssetUrlInConfig(
-  config: LandscapingClientConfig,
+  config: AnyClientConfig,
   oldUrl: string,
   newPublicUrl: string
-): { config: LandscapingClientConfig; changed: boolean } {
+): { config: AnyClientConfig; changed: boolean } {
   const next = structuredClone(config);
   let changed = false;
 
@@ -301,13 +338,23 @@ export function replaceAssetUrlInConfig(
     });
   }
 
+  if (next.website.sections.customBlocks) {
+    next.website.sections.customBlocks = next.website.sections.customBlocks.map((block) => {
+      if (block.image?.src === oldUrl) {
+        changed = true;
+        return { ...block, image: { ...block.image, src: newPublicUrl } };
+      }
+      return block;
+    });
+  }
+
   return { config: next, changed };
 }
 
 export function removeAssetUrlFromConfig(
-  config: LandscapingClientConfig,
+  config: AnyClientConfig,
   targetUrl: string
-): { config: LandscapingClientConfig; changed: boolean } {
+): { config: AnyClientConfig; changed: boolean } {
   const next = structuredClone(config);
   let changed = false;
 
@@ -349,11 +396,10 @@ export function removeAssetUrlFromConfig(
   }
   next.gallery = filteredGallery;
 
-  if (
-    changed &&
-    next.gallery.length === 0 &&
-    next.industryConfig.gallery.projectSpotlights.length === 0
-  ) {
+  const hasSpotlights =
+    isLandscapingIndustryConfig(next) &&
+    next.industryConfig.gallery.projectSpotlights.length > 0;
+  if (changed && next.gallery.length === 0 && !hasSpotlights) {
     next.website.features.enableGallery = false;
   }
 
@@ -368,11 +414,21 @@ export function removeAssetUrlFromConfig(
     }
   }
 
+  if (next.website.sections.customBlocks) {
+    next.website.sections.customBlocks = next.website.sections.customBlocks.map((block) => {
+      if (block.image?.src === targetUrl) {
+        changed = true;
+        return { ...block, image: undefined };
+      }
+      return block;
+    });
+  }
+
   return { config: next, changed };
 }
 
 export function describeAssetUsage(
-  config: LandscapingClientConfig,
+  config: AnyClientConfig,
   publicUrl: string
 ): string[] {
   const labels: string[] = [];
@@ -387,7 +443,7 @@ export function describeAssetUsage(
   }
   for (const service of config.services) {
     if (service.image?.src === publicUrl) {
-      labels.push(`Service: ${service.title}`);
+      labels.push(`Offering: ${service.title}`);
     }
   }
   for (const item of config.gallery) {
@@ -401,6 +457,11 @@ export function describeAssetUsage(
   config.website.sections.about?.teamPhotos?.forEach((photo, idx) => {
     if (photo.src === publicUrl) {
       labels.push(photo.caption ? `Team: ${photo.caption}` : `Team Photo #${idx + 1}`);
+    }
+  });
+  config.website.sections.customBlocks?.forEach((block) => {
+    if (block.image?.src === publicUrl) {
+      labels.push(`Block: ${block.title}`);
     }
   });
   return labels;

@@ -103,7 +103,7 @@ export function PortalApp() {
               Halden Studio
             </p>
             <p className="mt-1 font-[family-name:var(--font-display)] text-base font-bold text-[#14171a]">
-              Website Engine
+              Product &amp; Site Engine
             </p>
           </div>
 
@@ -128,13 +128,13 @@ export function PortalApp() {
                   : 'text-[#344054] hover:bg-[#f6f7f5]'
               }`}
             >
-              + New Client Website
+              New Client Project
             </button>
           </nav>
 
           <div className="mt-7">
             <p className="px-3 font-mono text-[11px] uppercase tracking-wider text-[#525c68]">
-              Clients ({clients.length})
+              Projects ({clients.length})
             </p>
             <ul className="mt-2 space-y-1">
               {clients.map((item) => {
@@ -188,7 +188,7 @@ export function PortalApp() {
               onClick={() => setView({ kind: 'create' })}
               className="rounded-lg bg-[#1b4332] px-3 py-1.5 text-xs font-semibold text-white"
             >
-              + New Client
+              New Client Project
             </button>
             <button
               type="button"
@@ -206,10 +206,10 @@ export function PortalApp() {
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
                   <h1 className="font-[family-name:var(--font-display)] text-2xl font-bold tracking-tight text-[#14171a]">
-                    Client Websites
+                    Client Projects
                   </h1>
                   <p className="mt-1 text-sm text-[#525c68]">
-                    Create, configure, preview, validate, and build isolated client sites from one private workspace.
+                    Create, customize, preview, validate, and deploy isolated client websites and web-application prototypes.
                   </p>
                 </div>
                 <button
@@ -217,14 +217,14 @@ export function PortalApp() {
                   onClick={() => setView({ kind: 'create' })}
                   className="rounded-lg bg-[#1b4332] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#143326]"
                 >
-                  + Create New Client
+                  New Client Project
                 </button>
               </div>
 
               {/* Clean Metric Strip */}
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-xl border border-[#e4e7ec] bg-white p-5">
-                  <p className="text-xs font-medium text-[#525c68]">Total Clients</p>
+                  <p className="text-xs font-medium text-[#525c68]">Total Projects</p>
                   <p className="mt-2 font-[family-name:var(--font-display)] text-3xl font-bold tabular-nums text-[#14171a]">
                     {clients.length}
                   </p>
@@ -256,6 +256,7 @@ export function PortalApp() {
                     <thead className="border-b border-[#e4e7ec] bg-[#f9fafb] text-xs font-semibold uppercase tracking-wider text-[#525c68]">
                       <tr>
                         <th className="px-5 py-3.5">Client</th>
+                        <th className="px-5 py-3.5">Type &amp; Industry</th>
                         <th className="px-5 py-3.5">Structure</th>
                         <th className="px-5 py-3.5">Lead Mode</th>
                         <th className="px-5 py-3.5">Package</th>
@@ -273,6 +274,16 @@ export function PortalApp() {
                             </p>
                             <p className="font-mono text-xs text-[#525c68]">
                               {item.clientId} · {item.config.website.primaryDomain}
+                            </p>
+                          </td>
+                          <td className="px-5 py-4 text-xs text-[#344054]">
+                            <p className="font-semibold text-[#14171a]">
+                              {item.config.business.projectType === 'web-application'
+                                ? 'Web App'
+                                : 'Website'}
+                            </p>
+                            <p className="text-[#525c68]">
+                              {item.config.business.industryLabel ?? item.config.business.industry}
                             </p>
                           </td>
                           <td className="px-5 py-4 text-xs capitalize text-[#344054]">

@@ -1,15 +1,23 @@
-import type { LandscapingClientConfig } from '@halden-studio/industries';
+import {
+  isLandscapingIndustryConfig,
+  type AnyClientConfig,
+} from '@halden-studio/industries';
 import type { NavigationItem, ServiceItem, WebsitePageKey } from '@halden-studio/shared-types';
 
 export type PreviewSectionKey =
   | 'hero'
   | 'trustSignals'
+  | 'stats'
   | 'about'
   | 'services'
+  | 'pricing'
   | 'seasonal'
   | 'gallery'
   | 'serviceAreas'
   | 'testimonials'
+  | 'faq'
+  | 'customBlocks'
+  | 'appBlueprint'
   | 'contact'
   | 'estimate';
 
@@ -27,7 +35,7 @@ export type PreviewResolvedRoute =
       service: ServiceItem;
     };
 
-const DEFAULT_SINGLE_PAGE_SECTIONS: PreviewSectionKey[] = [
+const DEFAULT_LANDSCAPING_PREVIEW_SECTIONS: PreviewSectionKey[] = [
   'hero',
   'trustSignals',
   'services',
@@ -38,28 +46,57 @@ const DEFAULT_SINGLE_PAGE_SECTIONS: PreviewSectionKey[] = [
   'estimate',
 ];
 
+const DEFAULT_GENERAL_PREVIEW_SECTIONS: PreviewSectionKey[] = [
+  'hero',
+  'trustSignals',
+  'services',
+  'gallery',
+  'testimonials',
+  'contact',
+  'estimate',
+];
+
 function sectionsForPageKey(
-  config: LandscapingClientConfig,
-  key: WebsitePageKey
+  config: AnyClientConfig,
+  key: WebsitePageKey,
+  explicitSections?: string[]
 ): PreviewSectionKey[] {
+  if (explicitSections && explicitSections.length > 0) {
+    return explicitSections as PreviewSectionKey[];
+  }
+
   const { features, sections } = config.website;
   const list: PreviewSectionKey[] = [];
 
   switch (key) {
     case 'home':
       if (sections.hero) list.push('hero');
-      list.push('trustSignals', 'services', 'serviceAreas');
+      list.push('trustSignals');
+      if (sections.stats && sections.stats.items.length > 0) list.push('stats');
+      list.push('services');
+      if (config.applicationSpec) list.push('appBlueprint');
+      if (config.serviceAreas.length > 0) list.push('serviceAreas');
       if (features.enableTestimonials && config.testimonials.length > 0) {
         list.push('testimonials');
       }
+      if (sections.customBlocks && sections.customBlocks.length > 0) list.push('customBlocks');
       if (features.enableLeadForm) list.push('estimate');
       break;
     case 'about':
-      list.push('about', 'trustSignals', 'serviceAreas');
+      list.push('about', 'trustSignals');
+      if (config.serviceAreas.length > 0) list.push('serviceAreas');
       if (features.enableLeadForm) list.push('estimate');
       break;
     case 'services':
-      list.push('services', 'seasonal');
+      list.push('services');
+      if (isLandscapingIndustryConfig(config)) list.push('seasonal');
+      if (sections.pricing && sections.pricing.tiers.length > 0) list.push('pricing');
+      if (features.enableLeadForm) list.push('estimate');
+      break;
+    case 'pricing':
+      if (sections.pricing && sections.pricing.tiers.length > 0) list.push('pricing');
+      else list.push('services');
+      if (sections.faq && sections.faq.items.length > 0) list.push('faq');
       if (features.enableLeadForm) list.push('estimate');
       break;
     case 'projects':
@@ -70,10 +107,24 @@ function sectionsForPageKey(
       if (features.enableTestimonials) list.push('testimonials');
       if (features.enableLeadForm) list.push('estimate');
       break;
+    case 'faq':
+      if (sections.faq && sections.faq.items.length > 0) list.push('faq');
+      list.push('contact');
+      break;
+    case 'app':
+      if (config.applicationSpec) list.push('appBlueprint');
+      if (features.enableLeadForm) list.push('estimate');
+      break;
     case 'contact':
-      list.push('contact', 'serviceAreas');
+      list.push('contact');
+      if (config.serviceAreas.length > 0) list.push('serviceAreas');
       break;
     case 'estimate':
+      list.push(features.enableLeadForm ? 'estimate' : 'contact');
+      break;
+    default:
+      if (sections.customBlocks && sections.customBlocks.length > 0) list.push('customBlocks');
+      list.push('services');
       list.push(features.enableLeadForm ? 'estimate' : 'contact');
       break;
   }
@@ -81,7 +132,7 @@ function sectionsForPageKey(
 }
 
 export function resolvePreviewRoute(
-  config: LandscapingClientConfig,
+  config: AnyClientConfig,
   slugSegments: string[]
 ): PreviewResolvedRoute | null {
   const targetPath = slugSegments.length === 0 ? '/' : `/${slugSegments.join('/')}`;
@@ -90,10 +141,13 @@ export function resolvePreviewRoute(
   if (!isMulti) {
     if (targetPath !== '/') return null;
     const configured = config.website.sections.enabledSections;
+    const fallback = isLandscapingIndustryConfig(config)
+      ? DEFAULT_LANDSCAPING_PREVIEW_SECTIONS
+      : DEFAULT_GENERAL_PREVIEW_SECTIONS;
     const sections =
       configured.length > 0
         ? (configured as PreviewSectionKey[])
-        : DEFAULT_SINGLE_PAGE_SECTIONS;
+        : fallback;
     return {
       kind: 'page',
       path: '/',
@@ -111,20 +165,25 @@ export function resolvePreviewRoute(
       kind: 'page',
       path: matchedPage.path,
       title: matchedPage.title,
-      sections: sectionsForPageKey(config, matchedPage.key),
+      sections: sectionsForPageKey(config, matchedPage.key, matchedPage.sections),
     };
   }
 
+  const servicesPage = structure.pages.find(
+    (page) => page.enabled && page.key === 'services'
+  );
+  const servicesBase = servicesPage?.path && servicesPage.path !== '/' ? servicesPage.path.replace(/^\/+/, '') : 'services';
+
   if (
     slugSegments.length === 2 &&
-    slugSegments[0] === 'services' &&
+    slugSegments[0] === servicesBase &&
     structure.generateServiceDetailPages !== false
   ) {
     const service = config.services.find((s) => s.id === slugSegments[1]);
     if (service) {
       return {
         kind: 'service-detail',
-        path: `/services/${service.id}`,
+        path: `/${servicesBase}/${service.id}`,
         title: service.title,
         service,
       };

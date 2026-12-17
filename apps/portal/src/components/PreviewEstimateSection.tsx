@@ -2,15 +2,22 @@
 
 import { useState, type FormEvent } from 'react';
 import {
+  BusinessInquirySection,
   LandscapingEstimateSection,
   type LandscapingConversionConfig,
 } from '@halden-studio/industries';
-import type { ContactInfo } from '@halden-studio/shared-types';
+import type {
+  ContactInfo,
+  InquirySectionConfig,
+  ServiceItem,
+} from '@halden-studio/shared-types';
 
 export interface PreviewEstimateSectionProps {
   businessName: string;
   contact: Omit<ContactInfo, 'leadRouting'>;
-  conversion: LandscapingConversionConfig;
+  conversion?: LandscapingConversionConfig;
+  services?: ServiceItem[];
+  inquiryConfig?: InquirySectionConfig;
 }
 
 type PreviewSubmitState =
@@ -23,6 +30,8 @@ export function PreviewEstimateSection({
   businessName,
   contact,
   conversion,
+  services = [],
+  inquiryConfig,
 }: PreviewEstimateSectionProps) {
   const leadHandling = contact.leadHandling;
   const configuredMode = leadHandling?.mode ?? 'email';
@@ -64,7 +73,7 @@ export function PreviewEstimateSection({
     if (activeChannel === 'email' && !email.includes('@')) {
       setState({
         status: 'error',
-        message: 'Email address is required when using the online estimate form.',
+        message: 'Email address is required when using the online form.',
       });
       return;
     }
@@ -80,15 +89,15 @@ export function PreviewEstimateSection({
       }
       const lines = [
         leadHandling?.whatsappPrefillIntro?.trim() ||
-          `Hello ${businessName}, I would like to request a landscaping estimate:`,
+          `Hello ${businessName}, I would like to submit an inquiry:`,
         '',
         `Name: ${name}`,
         `Phone: ${phone}`,
         ...(email ? [`Email: ${email}`] : []),
-        `Service: ${projectType}`,
-        `Property Size: ${propertySize}`,
+        `Topic: ${projectType}`,
+        ...(propertySize ? [`Scope: ${propertySize}`] : []),
         ...(address ? [`Location / Address: ${address}`] : []),
-        ...(notes ? [`Project Notes: ${notes}`] : []),
+        ...(notes ? [`Notes: ${notes}`] : []),
       ];
       const url = `https://wa.me/${digits}?text=${encodeURIComponent(lines.join('\n'))}`;
       setState({
@@ -103,7 +112,7 @@ export function PreviewEstimateSection({
     setState({
       status: 'email-preview',
       message:
-        'Preview validated: in production this submits via POST /api/leads to the configured lead-routing endpoint.',
+        'Preview validated: in production this submits via POST /api/leads (no active SMTP provider is bundled; configure a webhook or email adapter for inbox delivery).',
     });
   }
 
@@ -170,10 +179,35 @@ export function PreviewEstimateSection({
       </div>
     ) : undefined;
 
+  if (conversion) {
+    return (
+      <LandscapingEstimateSection
+        contact={contact}
+        conversion={conversion}
+        onSubmit={handleSubmit}
+        formHeaderSlot={formHeaderSlot}
+        formFooterSlot={formFooterSlot}
+        requireEmail={activeChannel !== 'whatsapp'}
+        submitLabel={
+          activeChannel === 'whatsapp'
+            ? 'Prepare WhatsApp Message'
+            : conversion.estimateCtaLabel
+        }
+        submitHelperText={
+          activeChannel === 'whatsapp'
+            ? 'Opens a pre-filled WhatsApp summary; press Send inside WhatsApp to deliver.'
+            : 'Your estimate request goes directly to our local team.'
+        }
+        hideForm={configuredMode === 'manual'}
+      />
+    );
+  }
+
   return (
-    <LandscapingEstimateSection
+    <BusinessInquirySection
       contact={contact}
-      conversion={conversion}
+      services={services}
+      inquiryConfig={inquiryConfig}
       onSubmit={handleSubmit}
       formHeaderSlot={formHeaderSlot}
       formFooterSlot={formFooterSlot}
@@ -181,12 +215,12 @@ export function PreviewEstimateSection({
       submitLabel={
         activeChannel === 'whatsapp'
           ? 'Prepare WhatsApp Message'
-          : conversion.estimateCtaLabel
+          : inquiryConfig?.submitLabel
       }
       submitHelperText={
         activeChannel === 'whatsapp'
           ? 'Opens a pre-filled WhatsApp summary; press Send inside WhatsApp to deliver.'
-          : 'Your estimate request goes directly to our local team.'
+          : 'Submits via POST /api/leads when deployed with a webhook or email provider.'
       }
       hideForm={configuredMode === 'manual'}
     />

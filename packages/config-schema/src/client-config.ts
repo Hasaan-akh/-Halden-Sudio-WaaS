@@ -5,6 +5,7 @@ import type {
   ValidationResult,
 } from '@halden-studio/shared-types';
 import {
+  applicationSpecConfigSchema,
   brandingThemeSchema,
   businessInfoSchema,
   contactInfoSchema,
@@ -40,15 +41,14 @@ export const commonClientConfigSchema = z
     business: businessInfoSchema,
     branding: brandingThemeSchema,
     contact: contactInfoSchema,
-    services: z.array(serviceItemSchema).min(1, 'At least one service is required'),
-    serviceAreas: z
-      .array(serviceAreaSchema)
-      .min(1, 'At least one service area is required'),
+    services: z.array(serviceItemSchema).min(1, 'At least one service or offering is required'),
+    serviceAreas: z.array(serviceAreaSchema).default([]),
     testimonials: z.array(testimonialItemSchema).default([]),
     gallery: z.array(galleryAssetSchema).default([]),
     seo: seoConfigSchema,
     website: websiteConfigSchema,
     industryConfig: z.record(z.unknown()).optional(),
+    applicationSpec: applicationSpecConfigSchema.optional(),
   })
   .superRefine((config, ctx) => {
     assertUniqueIds(config.services, 'services', ctx);

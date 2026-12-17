@@ -108,6 +108,12 @@ function collectLocalAssetRefs(config) {
     });
   }
 
+  if (Array.isArray(config.website?.sections?.customBlocks)) {
+    config.website.sections.customBlocks.forEach((block, index) => {
+      checkAsset(block.image, `website.sections.customBlocks[${index}].image.src`);
+    });
+  }
+
   if (Array.isArray(config.services)) {
     config.services.forEach((service, index) => {
       checkAsset(service.image, `services[${index}].image.src`);
@@ -159,22 +165,10 @@ async function validateSingleClient(clientId, clientsDir, validators) {
     );
   }
 
-  const industry = parsedJson?.business?.industry;
-  if (industry !== industries.US_LANDSCAPING_INDUSTRY_ID) {
-    const baseCheck = configSchema.validateClientConfig(parsedJson);
-    if (!baseCheck.success) {
-      const details = baseCheck.issues.map((i) => `- ${i.path}: ${i.message}`).join('\n');
-      throw new Error(`Invalid configuration for "${clientId}":\n${details}`);
-    }
-    throw new Error(
-      `Unsupported industry "${String(industry)}" for "${clientId}". Supported: ${industries.US_LANDSCAPING_INDUSTRY_ID}.`
-    );
-  }
-
-  const result = industries.validateLandscapingClientConfig(parsedJson);
+  const result = industries.validateSupportedClientConfig(parsedJson);
   if (!result.success) {
     const details = result.issues.map((i) => `- ${i.path}: ${i.message}`).join('\n');
-    throw new Error(`Invalid landscaping configuration for "${clientId}":\n${details}`);
+    throw new Error(`Invalid configuration for "${clientId}":\n${details}`);
   }
 
   if (result.data.business.id !== clientId) {

@@ -1,0 +1,1117 @@
+import type {
+  ApplicationModuleKind,
+  ApplicationModuleSpec,
+  BrandingThemeConfig,
+  FaqItem,
+  PricingTierItem,
+  ServiceItem,
+} from '@halden-studio/shared-types';
+
+export interface IndustryPresetDefinition {
+  id: string;
+  label: string;
+  category: 'trades' | 'hospitality-retail' | 'professional' | 'digital';
+  schemaOrgType: string;
+  taglineTemplate: string;
+  heroHeadlineTemplate: string;
+  heroSubheadlineTemplate: string;
+  offeringsTitle: string;
+  offeringsSubtitle: string;
+  offeringItemLabel: string;
+  areasTitle: string;
+  areasSubtitle: string;
+  galleryTitle: string;
+  gallerySubtitle: string;
+  testimonialsTitle: string;
+  testimonialsSubtitle: string;
+  inquiryHeading: string;
+  inquirySubheading: string;
+  inquiryScopeLabel: string;
+  inquiryScopePlaceholder: string;
+  inquiryScopeOptions: string[];
+  inquiryCtaLabel: string;
+  palette: BrandingThemeConfig['colors'];
+  defaultServices: Array<Pick<ServiceItem, 'id' | 'title' | 'shortDescription' | 'category' | 'featured' | 'priceSummary' | 'highlights'>>;
+  defaultFaqs: FaqItem[];
+  defaultPricing: PricingTierItem[];
+}
+
+export const INDUSTRY_PRESETS: readonly IndustryPresetDefinition[] = [
+  {
+    id: 'us-landscaping',
+    label: 'Landscaping & Outdoor Services',
+    category: 'trades',
+    schemaOrgType: 'LandscapingBusiness',
+    taglineTemplate: 'Crafted Outdoor Living & Property Care',
+    heroHeadlineTemplate: 'Dependable Landscaping & Outdoor Design for {city}',
+    heroSubheadlineTemplate:
+      '{businessName} designs, installs, and maintains residential and commercial landscapes across {city} and surrounding communities.',
+    offeringsTitle: 'Landscaping Services',
+    offeringsSubtitle:
+      'Complete lawn maintenance, landscape design, and hardscaping tailored to local properties.',
+    offeringItemLabel: 'Service',
+    areasTitle: 'Areas We Serve',
+    areasSubtitle: 'Dependable crews serving local neighborhoods and surrounding communities.',
+    galleryTitle: 'Recent Landscaping Projects',
+    gallerySubtitle: 'Explore turf transformations, custom patios, and outdoor living installations.',
+    testimonialsTitle: 'What Local Clients Say',
+    testimonialsSubtitle: 'Feedback from homeowners and property managers across our service area.',
+    inquiryHeading: 'Request a Free Estimate',
+    inquirySubheading: 'Tell us about your property and goals to schedule an on-site walkthrough.',
+    inquiryScopeLabel: 'Property Size / Scope',
+    inquiryScopePlaceholder: 'Select property size',
+    inquiryScopeOptions: [
+      'Standard Lot (Under 1/4 Acre)',
+      'Medium Lot (1/4 to 1/2 Acre)',
+      'Large Lot (1/2 to 1 Acre)',
+      'Estate / Commercial (1+ Acre)',
+    ],
+    inquiryCtaLabel: 'Request Free Estimate',
+    palette: {
+      primary: '#1E4620',
+      secondary: '#4A6B4E',
+      accent: '#C27D38',
+      background: '#FAFBF7',
+      surface: '#FFFFFF',
+      text: '#1C241E',
+      mutedText: '#556358',
+    },
+    defaultServices: [
+      {
+        id: 'landscape-design-build',
+        title: 'Landscape Design & Build',
+        shortDescription: 'Custom plantings, stone borders, and outdoor living plans built for long-term curb appeal.',
+        category: 'Design & Build',
+        featured: true,
+        priceSummary: 'Custom Quote',
+        highlights: ['Site grading & drainage planning', 'Native plant selection'],
+      },
+      {
+        id: 'lawn-maintenance',
+        title: 'Weekly Lawn Care & Maintenance',
+        shortDescription: 'Scheduled mowing, edging, seasonal cleanups, and turf health programs.',
+        category: 'Maintenance',
+        featured: false,
+        priceSummary: 'Recurring Plans',
+        highlights: ['Reliable crew schedule', 'Clean property finish'],
+      },
+      {
+        id: 'hardscaping-patios',
+        title: 'Patios & Retaining Walls',
+        shortDescription: 'Natural stone and paver patios, walkways, and structural retaining walls.',
+        category: 'Hardscaping',
+        featured: false,
+        priceSummary: 'Project Estimate',
+        highlights: ['Compacted base prep', 'Built for local weather'],
+      },
+    ],
+    defaultFaqs: [
+      {
+        id: 'estimate-turnaround',
+        question: 'How quickly can we schedule an on-site estimate?',
+        answer: 'Most walkthroughs are scheduled within two to three business days, with written proposals delivered promptly afterward.',
+      },
+    ],
+    defaultPricing: [
+      {
+        id: 'routine-care',
+        name: 'Routine Maintenance',
+        price: '$165',
+        billingPeriod: '/month',
+        description: 'Weekly or bi-weekly mowing, trimming, and debris blow-off.',
+        features: ['Scheduled crew visits', 'Bed weeding', 'Seasonal edging'],
+      },
+      {
+        id: 'design-build',
+        name: 'Custom Design & Build',
+        price: 'Custom Quote',
+        description: 'Full-yard renovations, patios, drainage, and lighting installations.',
+        features: ['Site concept plan', 'Material sourcing', 'Dedicated project lead'],
+        highlighted: true,
+      },
+    ],
+  },
+  {
+    id: 'construction',
+    label: 'Construction & Contracting',
+    category: 'trades',
+    schemaOrgType: 'GeneralContractor',
+    taglineTemplate: 'Licensed General Contracting & Renovations',
+    heroHeadlineTemplate: 'Precision Construction & Remodeling in {city}',
+    heroSubheadlineTemplate:
+      '{businessName} delivers commercial build-outs, structural additions, and residential renovations on schedule and on budget.',
+    offeringsTitle: 'Construction Services',
+    offeringsSubtitle: 'End-to-end project management, permitting, and skilled trade execution.',
+    offeringItemLabel: 'Trade Service',
+    areasTitle: 'Project Regions',
+    areasSubtitle: 'Serving residential neighborhoods and commercial corridors across the region.',
+    galleryTitle: 'Completed Builds',
+    gallerySubtitle: 'Selected structural builds, interior remodels, and commercial fit-outs.',
+    testimonialsTitle: 'Client References',
+    testimonialsSubtitle: 'What property owners and developers say about working with our crew.',
+    inquiryHeading: 'Request a Project Bid',
+    inquirySubheading: 'Share your project scope, target timeline, and location for an initial consultation.',
+    inquiryScopeLabel: 'Project Scale',
+    inquiryScopePlaceholder: 'Select estimated project scale',
+    inquiryScopeOptions: [
+      'Minor Renovation (Under $25k)',
+      'Full Room / Structural Remodel ($25k–$100k)',
+      'Major Addition / Custom Build ($100k–$350k)',
+      'Commercial Build-Out ($350k+)',
+    ],
+    inquiryCtaLabel: 'Request Project Bid',
+    palette: {
+      primary: '#1E293B',
+      secondary: '#475569',
+      accent: '#D97706',
+      background: '#F8FAFC',
+      surface: '#FFFFFF',
+      text: '#0F172A',
+      mutedText: '#475569',
+    },
+    defaultServices: [
+      {
+        id: 'custom-remodeling',
+        title: 'Residential & Kitchen Remodeling',
+        shortDescription: 'Structural framing, cabinetry, electrical, plumbing, and turn-key interior finishes.',
+        category: 'Renovation',
+        featured: true,
+        priceSummary: 'By Bid',
+        highlights: ['Licensed trade coordination', 'Transparent milestone schedule'],
+      },
+      {
+        id: 'commercial-buildouts',
+        title: 'Commercial Tenant Build-Outs',
+        shortDescription: 'Code-compliant office, retail, and warehouse build-outs tailored to operational deadlines.',
+        category: 'Commercial',
+        featured: false,
+        priceSummary: 'Fixed or GMP',
+        highlights: ['Permit & inspection handling', 'Dedicated site superintendent'],
+      },
+      {
+        id: 'structural-additions',
+        title: 'Additions & Structural Carpentry',
+        shortDescription: 'Foundations, framing, roofing tie-ins, and exterior envelopes engineered to last.',
+        category: 'Structural',
+        featured: false,
+        priceSummary: 'Custom Quote',
+        highlights: ['Engineered blueprints', 'Clean daily jobsite'],
+      },
+    ],
+    defaultFaqs: [
+      {
+        id: 'permits-included',
+        question: 'Do you handle city permits and inspections?',
+        answer: 'Yes. We coordinate architectural drawings, municipal permit filings, and required phase inspections.',
+      },
+    ],
+    defaultPricing: [
+      {
+        id: 'pre-construction',
+        name: 'Pre-Construction Audit',
+        price: '$450',
+        description: 'On-site feasibility walkthrough, preliminary budget range, and permit checklist.',
+        features: ['Site measurement', 'Scope breakdown', 'Timeline forecast'],
+      },
+      {
+        id: 'turnkey-build',
+        name: 'Turn-Key General Contracting',
+        price: 'Custom Bid',
+        description: 'Complete labor, materials, subcontractor scheduling, and warranty support.',
+        features: ['Fixed milestone draws', 'Weekly progress updates', 'Workmanship warranty'],
+        highlighted: true,
+      },
+    ],
+  },
+  {
+    id: 'restaurants',
+    label: 'Restaurants & Hospitality',
+    category: 'hospitality-retail',
+    schemaOrgType: 'Restaurant',
+    taglineTemplate: 'Seasonal Kitchen & Neighborhood Dining',
+    heroHeadlineTemplate: 'Fresh Craft Dining & Private Events in {city}',
+    heroSubheadlineTemplate:
+      '{businessName} brings locally sourced menus, warm hospitality, and private dining experiences to {city}.',
+    offeringsTitle: 'Signature Menu & Catering',
+    offeringsSubtitle: 'Crafted daily with regional ingredients, alongside custom catering packages.',
+    offeringItemLabel: 'Menu & Dining',
+    areasTitle: 'Neighborhoods & Catering Zone',
+    areasSubtitle: 'Dine in locally or book full-service catering across the metro area.',
+    galleryTitle: 'From the Kitchen & Dining Room',
+    gallerySubtitle: 'Seasonal plates, private event setups, and dining atmosphere.',
+    testimonialsTitle: 'Guest Reviews',
+    testimonialsSubtitle: 'Memorable evenings, celebrations, and catering events shared by our guests.',
+    inquiryHeading: 'Private Events & Catering Inquiry',
+    inquirySubheading: 'Planning a dinner party, corporate lunch, or private buyout? Send us the details.',
+    inquiryScopeLabel: 'Guest Count / Dining Format',
+    inquiryScopePlaceholder: 'Select guest count or format',
+    inquiryScopeOptions: [
+      'Table Reservation (2–8 Guests)',
+      'Private Dining Room (10–30 Guests)',
+      'Drop-Off Catering (15–50 Guests)',
+      'Full-Service Event (50+ Guests)',
+    ],
+    inquiryCtaLabel: 'Send Event Inquiry',
+    palette: {
+      primary: '#4A1D1F',
+      secondary: '#7C3A2D',
+      accent: '#C87D2F',
+      background: '#FBF8F3',
+      surface: '#FFFFFF',
+      text: '#231715',
+      mutedText: '#6B5651',
+    },
+    defaultServices: [
+      {
+        id: 'evening-dining',
+        title: 'Seasonal Dinner Menu',
+        shortDescription: 'Rotating chef-driven entrees, wood-fired specialties, and curated cellar pairings.',
+        category: 'Dine-In',
+        featured: true,
+        priceSummary: 'Entrees $18–$44',
+        highlights: ['Local farm sourcing', 'Dietary-friendly options'],
+      },
+      {
+        id: 'private-dining',
+        title: 'Private Dining & Celebrations',
+        shortDescription: 'Dedicated dining room with custom prix-fixe menus for milestone gatherings.',
+        category: 'Events',
+        featured: false,
+        priceSummary: 'Custom Prix-Fixe',
+        highlights: ['Dedicated service staff', 'Custom printed menus'],
+      },
+      {
+        id: 'corporate-catering',
+        title: 'Office & Event Catering',
+        shortDescription: 'Delivered buffet spreads and boxed lunches prepared fresh for teams and conferences.',
+        category: 'Catering',
+        featured: false,
+        priceSummary: 'From $24 / guest',
+        highlights: ['On-time setup', 'Chafing & serving gear available'],
+      },
+    ],
+    defaultFaqs: [
+      {
+        id: 'dietary-accommodations',
+        question: 'Can you accommodate gluten-free or plant-based guests?',
+        answer: 'Yes. Nearly all seasonal starters and multiple entrees can be prepared gluten-free, vegetarian, or dairy-free.',
+      },
+    ],
+    defaultPricing: [
+      {
+        id: 'lunch-catering',
+        name: 'Team Lunch Spread',
+        price: '$24',
+        billingPeriod: '/guest',
+        description: 'Choice of two mains, seasonal salad, artisan bread, and beverages.',
+        features: ['15 guest minimum', 'Compostable serviceware', 'Scheduled delivery'],
+      },
+      {
+        id: 'chef-prix-fixe',
+        name: 'Private Chef Dinner',
+        price: '$68',
+        billingPeriod: '/guest',
+        description: 'Three-course plated dinner for private dining and celebrations.',
+        features: ['Passed hors d’oeuvres', 'Custom wine pairing option', 'Private host'],
+        highlighted: true,
+      },
+    ],
+  },
+  {
+    id: 'retail',
+    label: 'Retail & Boutique Commerce',
+    category: 'hospitality-retail',
+    schemaOrgType: 'Store',
+    taglineTemplate: 'Curated Goods & Local Flagship Store',
+    heroHeadlineTemplate: 'Thoughtfully Sourced Essentials by {businessName}',
+    heroSubheadlineTemplate:
+      'Discover small-batch goods, personalized gifting, and same-day local pickup in {city}.',
+    offeringsTitle: 'Featured Collections & Products',
+    offeringsSubtitle: 'Explore our flagship collections, gift sets, and wholesale availability.',
+    offeringItemLabel: 'Collection',
+    areasTitle: 'Storefront & Delivery Zones',
+    areasSubtitle: 'Visit our showroom or arrange local courier and regional shipping.',
+    galleryTitle: 'Lookbook & Showroom',
+    gallerySubtitle: 'Seasonal displays, packaging craft, and featured product lines.',
+    testimonialsTitle: 'Customer Stories',
+    testimonialsSubtitle: 'Verified feedback from shoppers and corporate gifting buyers.',
+    inquiryHeading: 'Product, Custom Order & Wholesale Inquiry',
+    inquirySubheading: 'Ask about stock availability, custom corporate gifting, or wholesale pricing.',
+    inquiryScopeLabel: 'Order Type / Volume',
+    inquiryScopePlaceholder: 'Select order inquiry type',
+    inquiryScopeOptions: [
+      'Individual Product Question',
+      'Custom Gift Box Order (5–25 Units)',
+      'Corporate / Event Gifting (25+ Units)',
+      'Wholesale / Stockist Inquiry',
+    ],
+    inquiryCtaLabel: 'Send Product Inquiry',
+    palette: {
+      primary: '#18181B',
+      secondary: '#52525B',
+      accent: '#B45309',
+      background: '#FAF9F6',
+      surface: '#FFFFFF',
+      text: '#18181B',
+      mutedText: '#52525B',
+    },
+    defaultServices: [
+      {
+        id: 'signature-collection',
+        title: 'Flagship Everyday Collection',
+        shortDescription: 'Durable, small-batch staples crafted for everyday utility and gifting.',
+        category: 'Core Line',
+        featured: true,
+        priceSummary: '$28–$160',
+        highlights: ['In-stock in showroom', 'Gift wrapping included'],
+      },
+      {
+        id: 'corporate-gifting',
+        title: 'Custom & Corporate Gifting',
+        shortDescription: 'Curated gift boxes with custom branding cards and direct multi-address fulfillment.',
+        category: 'B2B Gifting',
+        featured: false,
+        priceSummary: 'Volume Tiers',
+        highlights: ['Custom note cards', 'Batch fulfillment'],
+      },
+      {
+        id: 'private-shopping',
+        title: 'Showroom Styling & Appointments',
+        shortDescription: 'One-on-one consultations for home styling, registries, and seasonal refreshes.',
+        category: 'In-Store',
+        featured: false,
+        priceSummary: 'Complimentary',
+        highlights: ['Personal curation', 'Same-day local pickup'],
+      },
+    ],
+    defaultFaqs: [
+      {
+        id: 'local-pickup',
+        question: 'Do you offer same-day local pickup?',
+        answer: 'Yes. In-stock showroom items can be held for same-day pickup during store hours.',
+      },
+    ],
+    defaultPricing: [
+      {
+        id: 'starter-gift',
+        name: 'Curated Gift Box',
+        price: '$65',
+        description: 'Three signature items packaged in a linen keepsake box.',
+        features: ['Handwritten card', 'Ready to ship', 'Custom ribbon'],
+      },
+      {
+        id: 'client-suite',
+        name: 'Corporate Gifting Suite',
+        price: 'From $950',
+        description: 'Batch of 15+ custom-branded gift kits for clients or events.',
+        features: ['Logo card insert', 'Volume discount', 'Concierge tracking'],
+        highlighted: true,
+      },
+    ],
+  },
+  {
+    id: 'healthcare',
+    label: 'Healthcare & Wellness',
+    category: 'professional',
+    schemaOrgType: 'MedicalBusiness',
+    taglineTemplate: 'Patient-Centered Clinical & Preventive Care',
+    heroHeadlineTemplate: 'Compassionate, Evidence-Based Care in {city}',
+    heroSubheadlineTemplate:
+      '{businessName} provides unhurried appointments, clear care plans, and modern diagnostics for individuals and families.',
+    offeringsTitle: 'Clinical Services & Care Programs',
+    offeringsSubtitle: 'Comprehensive preventive, diagnostic, and ongoing treatment services.',
+    offeringItemLabel: 'Care Program',
+    areasTitle: 'Clinic Location & Communities Served',
+    areasSubtitle: 'Conveniently welcoming patients from surrounding neighborhoods.',
+    galleryTitle: 'Our Clinic & Care Environment',
+    gallerySubtitle: 'Calm treatment rooms, diagnostic suites, and welcoming reception spaces.',
+    testimonialsTitle: 'Patient Experiences',
+    testimonialsSubtitle: 'Shared stories from patients and families in our care.',
+    inquiryHeading: 'Request an Appointment Callback',
+    inquirySubheading:
+      'Submit your preferred contact details and visit reason. Do not include sensitive medical records in web forms.',
+    inquiryScopeLabel: 'Visit Type',
+    inquiryScopePlaceholder: 'Select appointment category',
+    inquiryScopeOptions: [
+      'New Patient Consultation',
+      'Annual Preventive Visit',
+      'Follow-Up Care Plan',
+      'Insurance / Billing Question',
+    ],
+    inquiryCtaLabel: 'Request Callback',
+    palette: {
+      primary: '#0F4C5C',
+      secondary: '#336B7A',
+      accent: '#1F9D8B',
+      background: '#F7FAFB',
+      surface: '#FFFFFF',
+      text: '#0F2229',
+      mutedText: '#4F656D',
+    },
+    defaultServices: [
+      {
+        id: 'new-patient-eval',
+        title: 'Comprehensive New Patient Evaluation',
+        shortDescription: 'Extended 45-minute baseline consultation, health history review, and clear care roadmap.',
+        category: 'Primary Care',
+        featured: true,
+        priceSummary: 'Insurance / Self-Pay',
+        highlights: ['Same-week openings', 'Clear treatment summary'],
+      },
+      {
+        id: 'preventive-wellness',
+        title: 'Preventive & Ongoing Wellness Plans',
+        shortDescription: 'Proactive screenings, lab reviews, and lifestyle support tailored to your goals.',
+        category: 'Preventive',
+        featured: false,
+        priceSummary: 'Annual / Care Plan',
+        highlights: ['Coordinated follow-ups', 'Dedicated care coordinator'],
+      },
+      {
+        id: 'specialized-therapy',
+        title: 'Targeted Rehabilitation & Therapy',
+        shortDescription: 'Structured recovery protocols designed to restore comfort, mobility, and function.',
+        category: 'Specialty',
+        featured: false,
+        priceSummary: 'Per Session / Package',
+        highlights: ['1-on-1 clinical sessions', 'Home progress plan'],
+      },
+    ],
+    defaultFaqs: [
+      {
+        id: 'insurance-accepted',
+        question: 'Do you accept major insurance or HSA/FSA cards?',
+        answer: 'We accept HSA/FSA cards and provide itemized superbills or verify in-network coverage prior to your visit.',
+      },
+    ],
+    defaultPricing: [
+      {
+        id: 'consult-visit',
+        name: 'Initial Consultation',
+        price: '$145',
+        description: '45-minute comprehensive evaluation and personalized care plan.',
+        features: ['Full intake review', 'Diagnostic recommendations', 'Written summary'],
+      },
+      {
+        id: 'care-membership',
+        name: 'Preventive Care Plan',
+        price: '$99',
+        billingPeriod: '/month',
+        description: 'Ongoing check-ins, priority scheduling, and annual wellness panel.',
+        features: ['Priority booking', 'Quarterly progress review', 'Care coordination'],
+        highlighted: true,
+      },
+    ],
+  },
+  {
+    id: 'education',
+    label: 'Education & Training',
+    category: 'professional',
+    schemaOrgType: 'EducationalOrganization',
+    taglineTemplate: 'Structured Learning & Skill Mastery',
+    heroHeadlineTemplate: 'Practical Programs & Mentorship with {businessName}',
+    heroSubheadlineTemplate:
+      'Small-cohort workshops, certification prep, and personalized instruction designed for measurable learner outcomes.',
+    offeringsTitle: 'Courses, Cohorts & Programs',
+    offeringsSubtitle: 'Structured tracks for beginners, teams, and advanced learners.',
+    offeringItemLabel: 'Program',
+    areasTitle: 'Campus & Online Reach',
+    areasSubtitle: 'In-person classes locally alongside live virtual instruction.',
+    galleryTitle: 'Classrooms & Workshops',
+    gallerySubtitle: 'Hands-on sessions, student projects, and cohort learning environments.',
+    testimonialsTitle: 'Alumni & Parent Feedback',
+    testimonialsSubtitle: 'Outcomes and reviews from learners who completed our programs.',
+    inquiryHeading: 'Admissions & Program Inquiry',
+    inquirySubheading: 'Tell us which track or cohort fits your goals and we will share syllabus dates.',
+    inquiryScopeLabel: 'Learning Track',
+    inquiryScopePlaceholder: 'Select program interest',
+    inquiryScopeOptions: [
+      'Individual Cohort Enrollment',
+      '1-on-1 Coaching / Tutoring',
+      'Team / Corporate Training',
+      'Admissions Consultation',
+    ],
+    inquiryCtaLabel: 'Request Syllabus & Dates',
+    palette: {
+      primary: '#1E3A8A',
+      secondary: '#3B5998',
+      accent: '#E11D48',
+      background: '#F8FAFC',
+      surface: '#FFFFFF',
+      text: '#0F172A',
+      mutedText: '#475569',
+    },
+    defaultServices: [
+      {
+        id: 'cohort-bootcamp',
+        title: '8-Week Guided Cohort',
+        shortDescription: 'Live weekly instruction, graded milestones, and peer feedback in small groups.',
+        category: 'Cohort',
+        featured: true,
+        priceSummary: '$790 / term',
+        highlights: ['Max 14 students per cohort', 'Certificate of completion'],
+      },
+      {
+        id: 'private-mentorship',
+        title: '1-on-1 Private Tutoring',
+        shortDescription: 'Customized pacing, exam prep, and weekly accountability tailored to the learner.',
+        category: 'Tutoring',
+        featured: false,
+        priceSummary: 'From $85 / hr',
+        highlights: ['Flexible scheduling', 'Diagnostic assessment included'],
+      },
+      {
+        id: 'team-workshops',
+        title: 'Corporate & School Workshops',
+        shortDescription: 'On-site or virtual intensive training tailored to department skill gaps.',
+        category: 'Organizations',
+        featured: false,
+        priceSummary: 'Custom Workshop',
+        highlights: ['Custom curriculum', 'Instructor Q&A'],
+      },
+    ],
+    defaultFaqs: [
+      {
+        id: 'prerequisites',
+        question: 'Are prior credentials required to enroll?',
+        answer: 'Foundational tracks require no prior experience; advanced cohorts include a quick 10-minute placement check.',
+      },
+    ],
+    defaultPricing: [
+      {
+        id: 'self-paced-plus',
+        name: 'Guided Cohort',
+        price: '$790',
+        billingPeriod: '/8 weeks',
+        description: 'Live instruction, office hours, and project reviews.',
+        features: ['2 live sessions/week', 'Instructor feedback', 'Cohort community'],
+        highlighted: true,
+      },
+    ],
+  },
+  {
+    id: 'real-estate',
+    label: 'Real Estate & Property',
+    category: 'professional',
+    schemaOrgType: 'RealEstateAgent',
+    taglineTemplate: 'Local Market Advisory & Representation',
+    heroHeadlineTemplate: 'Strategic Real Estate Representation in {city}',
+    heroSubheadlineTemplate:
+      '{businessName} guides buyers, sellers, and property investors with hyper-local pricing data and disciplined negotiation.',
+    offeringsTitle: 'Advisory & Brokerage Services',
+    offeringsSubtitle: 'Tailored representation across residential sales, acquisitions, and portfolio strategy.',
+    offeringItemLabel: 'Advisory',
+    areasTitle: 'Neighborhoods & Markets Covered',
+    areasSubtitle: 'Deep neighborhood data and active representation across key submarkets.',
+    galleryTitle: 'Featured & Sold Properties',
+    gallerySubtitle: 'Recent residential listings, staging transformations, and closed transactions.',
+    testimonialsTitle: 'Client Closings',
+    testimonialsSubtitle: 'Buyers and sellers sharing their experience from listing to closing table.',
+    inquiryHeading: 'Schedule a Market Consultation',
+    inquirySubheading: 'Share whether you are buying, selling, or evaluating an investment property.',
+    inquiryScopeLabel: 'Transaction Goal',
+    inquiryScopePlaceholder: 'Select goal',
+    inquiryScopeOptions: [
+      'Home Valuation & Selling Plan',
+      'Buyer Representation & Tours',
+      'Relocation Consultation',
+      'Investment / Multi-Family Acquisition',
+    ],
+    inquiryCtaLabel: 'Request Consultation',
+    palette: {
+      primary: '#1C2541',
+      secondary: '#3A506B',
+      accent: '#B08968',
+      background: '#FAF9F7',
+      surface: '#FFFFFF',
+      text: '#141B29',
+      mutedText: '#556070',
+    },
+    defaultServices: [
+      {
+        id: 'seller-listing',
+        title: 'Full-Service Listing & Marketing',
+        shortDescription: 'Comparative pricing strategy, architectural photography, staging guidance, and negotiation.',
+        category: 'Sellers',
+        featured: true,
+        priceSummary: 'Consultation',
+        highlights: ['Editorial listing media', 'Targeted buyer outreach'],
+      },
+      {
+        id: 'buyer-representation',
+        title: 'Buyer Search & Negotiation',
+        shortDescription: 'Private tours, off-market alerts, inspection coordination, and contract advocacy.',
+        category: 'Buyers',
+        featured: false,
+        priceSummary: 'Buyer Advisory',
+        highlights: ['Neighborhood comp briefs', 'Closing coordination'],
+      },
+      {
+        id: 'investment-analysis',
+        title: 'Investment & Rental Yield Advisory',
+        shortDescription: 'Cash-flow underwriting, cap-rate comparisons, and long-term appreciation analysis.',
+        category: 'Investors',
+        featured: false,
+        priceSummary: 'Portfolio Brief',
+        highlights: ['Pro-forma modeling', 'Local contractor referrals'],
+      },
+    ],
+    defaultFaqs: [
+      {
+        id: 'valuation-free',
+        question: 'Is an initial home market valuation complimentary?',
+        answer: 'Yes. We prepare a customized comparable market analysis with zero obligation.',
+      },
+    ],
+    defaultPricing: [
+      {
+        id: 'market-brief',
+        name: 'Complimentary Market Brief',
+        price: '$0',
+        description: 'Custom neighborhood comps and net-proceeds worksheet.',
+        features: ['Recent sold comps', 'Prep checklist', 'Pricing range'],
+      },
+    ],
+  },
+  {
+    id: 'logistics',
+    label: 'Logistics & Transportation',
+    category: 'trades',
+    schemaOrgType: 'Organization',
+    taglineTemplate: 'Reliable Freight, Dispatch & Fulfillment',
+    heroHeadlineTemplate: 'On-Time Regional Freight & Logistics from {city}',
+    heroSubheadlineTemplate:
+      '{businessName} provides dedicated fleet routes, warehousing, and transparent dispatch updates for commercial shippers.',
+    offeringsTitle: 'Freight & Fulfillment Capabilities',
+    offeringsSubtitle: 'Scalable transport, cross-docking, and scheduled route operations.',
+    offeringItemLabel: 'Capability',
+    areasTitle: 'Freight Corridors & Hubs',
+    areasSubtitle: 'Dedicated regional lanes and terminal hubs connecting key distribution markets.',
+    galleryTitle: 'Fleet & Warehouse Operations',
+    gallerySubtitle: 'Equipment, loading bays, and temperature-controlled handling.',
+    testimonialsTitle: 'Shipper Testimonials',
+    testimonialsSubtitle: 'Supply chain and operations leaders relying on our dispatch reliability.',
+    inquiryHeading: 'Request a Freight Quote',
+    inquirySubheading: 'Provide lane details, shipment frequency, and freight class for rate availability.',
+    inquiryScopeLabel: 'Freight Volume / Lane Type',
+    inquiryScopePlaceholder: 'Select shipment volume',
+    inquiryScopeOptions: [
+      'Spot LTL / Single Pallet Shipment',
+      'Full Truckload (FTL) Route',
+      'Dedicated Contract Lane',
+      'Warehousing & Cross-Docking',
+    ],
+    inquiryCtaLabel: 'Request Rate Quote',
+    palette: {
+      primary: '#0F172A',
+      secondary: '#334155',
+      accent: '#0284C7',
+      background: '#F8FAFC',
+      surface: '#FFFFFF',
+      text: '#0F172A',
+      mutedText: '#475569',
+    },
+    defaultServices: [
+      {
+        id: 'dedicated-ftl',
+        title: 'Dedicated Full-Truckload Routes',
+        shortDescription: 'Consistent equipment, vetted drivers, and guaranteed appointment windows.',
+        category: 'Linehaul',
+        featured: true,
+        priceSummary: 'Contract / Spot',
+        highlights: ['99.2% on-time arrival', 'Direct dispatch contact'],
+      },
+      {
+        id: 'regional-ltl',
+        title: 'Regional LTL & Final Mile',
+        shortDescription: 'Liftgate delivery, palletized regional distribution, and clean proof-of-delivery.',
+        category: 'Distribution',
+        featured: false,
+        priceSummary: 'Per Pallet / Lane',
+        highlights: ['Minimal re-handling', 'Liftgate equipped'],
+      },
+      {
+        id: 'warehousing-crossdock',
+        title: 'Warehousing & Cross-Docking',
+        shortDescription: 'Short-term pallet staging, container transloading, and inventory dispatch.',
+        category: 'Warehousing',
+        featured: false,
+        priceSummary: 'Per Sq Ft / Pallet',
+        highlights: ['24/7 yard access', 'Fast turnaround'],
+      },
+    ],
+    defaultFaqs: [
+      {
+        id: 'insurance-coverage',
+        question: 'What cargo insurance limits do you carry?',
+        answer: 'Standard commercial auto and cargo liability certificates are available immediately upon onboarding.',
+      },
+    ],
+    defaultPricing: [
+      {
+        id: 'spot-quote',
+        name: 'Spot Lane Dispatch',
+        price: 'Per Mile',
+        description: 'Rapid quote turnaround for single loads and urgent regional runs.',
+        features: ['2-hour quote response', 'Signed POD', 'Direct driver dispatch'],
+      },
+    ],
+  },
+  {
+    id: 'professional-services',
+    label: 'Professional Services & Consulting',
+    category: 'professional',
+    schemaOrgType: 'ProfessionalService',
+    taglineTemplate: 'Advisory, Strategy & Fractional Execution',
+    heroHeadlineTemplate: 'Senior Advisory & Measurable Outcomes by {businessName}',
+    heroSubheadlineTemplate:
+      'Partner with {businessName} for disciplined strategy, compliance, and hands-on execution tailored to growing organizations.',
+    offeringsTitle: 'Practice Areas & Engagements',
+    offeringsSubtitle: 'Clear scope engagements designed around accountability and executive clarity.',
+    offeringItemLabel: 'Practice Area',
+    areasTitle: 'Markets & Remote Coverage',
+    areasSubtitle: 'Serving local enterprises in {city} and distributed teams nationwide.',
+    galleryTitle: 'Case Studies & Highlights',
+    gallerySubtitle: 'Selected client transformations, workshops, and deliverable previews.',
+    testimonialsTitle: 'Client Endorsements',
+    testimonialsSubtitle: 'Executives and founders who trust our team with critical initiatives.',
+    inquiryHeading: 'Book a Discovery Call',
+    inquirySubheading: 'Share your current objective and timeline to arrange an introductory session.',
+    inquiryScopeLabel: 'Engagement Format',
+    inquiryScopePlaceholder: 'Select engagement format',
+    inquiryScopeOptions: [
+      'Diagnostic Audit (2–4 Weeks)',
+      'Project Implementation',
+      'Ongoing Monthly Retainer',
+      'Executive Workshop',
+    ],
+    inquiryCtaLabel: 'Request Discovery Call',
+    palette: {
+      primary: '#1E293B',
+      secondary: '#475569',
+      accent: '#2563EB',
+      background: '#F9FAFB',
+      surface: '#FFFFFF',
+      text: '#111827',
+      mutedText: '#4B5563',
+    },
+    defaultServices: [
+      {
+        id: 'strategic-diagnostic',
+        title: 'Operational & Financial Diagnostic',
+        shortDescription: 'Rapid 3-week assessment uncovering bottlenecks, margin leaks, and 90-day priorities.',
+        category: 'Advisory',
+        featured: true,
+        priceSummary: 'Fixed Fee',
+        highlights: ['Executive readout', 'Prioritized 90-day roadmap'],
+      },
+      {
+        id: 'fractional-retainer',
+        title: 'Fractional Leadership Retainer',
+        shortDescription: 'Embedded weekly guidance, KPI cadence, and vendor or team alignment.',
+        category: 'Retainer',
+        featured: false,
+        priceSummary: 'Monthly Retainer',
+        highlights: ['Weekly cadence', 'Board & team reporting'],
+      },
+      {
+        id: 'compliance-systems',
+        title: 'Process & Systems Implementation',
+        shortDescription: 'SOP documentation, tooling consolidation, and staff training.',
+        category: 'Implementation',
+        featured: false,
+        priceSummary: 'Milestone Scope',
+        highlights: ['Playbook documentation', 'Team onboarding'],
+      },
+    ],
+    defaultFaqs: [
+      {
+        id: 'engagement-start',
+        question: 'How soon can a new advisory engagement kick off?',
+        answer: 'Most diagnostic sprints start within five business days of scope approval.',
+      },
+    ],
+    defaultPricing: [
+      {
+        id: 'diagnostic-sprint',
+        name: 'Diagnostic Sprint',
+        price: '$3,500',
+        description: 'Three-week assessment with stakeholder interviews and action plan.',
+        features: ['Executive summary', 'KPI baseline', 'Implementation roadmap'],
+      },
+      {
+        id: 'advisory-retainer',
+        name: 'Ongoing Advisory',
+        price: '$4,800',
+        billingPeriod: '/month',
+        description: 'Weekly leadership calls, deliverables review, and priority access.',
+        features: ['Weekly working session', 'Async review', 'Quarterly reset'],
+        highlighted: true,
+      },
+    ],
+  },
+  {
+    id: 'custom',
+    label: 'Custom Business / Digital Product',
+    category: 'digital',
+    schemaOrgType: 'Organization',
+    taglineTemplate: 'Tailored Solutions Built Around Your Niche',
+    heroHeadlineTemplate: '{businessName} — Built for {niche}',
+    heroSubheadlineTemplate:
+      '{businessName} serves clients with tailored solutions, transparent workflows, and dedicated support.',
+    offeringsTitle: 'Offerings & Capabilities',
+    offeringsSubtitle: 'Core solutions, packages, and services tailored to your audience.',
+    offeringItemLabel: 'Offering',
+    areasTitle: 'Markets & Availability',
+    areasSubtitle: 'Where and how clients work with our team.',
+    galleryTitle: 'Showcase & Work',
+    gallerySubtitle: 'Featured deliverables, environments, and product previews.',
+    testimonialsTitle: 'Client Feedback',
+    testimonialsSubtitle: 'What customers and partners say about working with us.',
+    inquiryHeading: 'Start a Conversation',
+    inquirySubheading: 'Tell us what you need and our team will follow up promptly.',
+    inquiryScopeLabel: 'Inquiry Focus',
+    inquiryScopePlaceholder: 'Select focus area',
+    inquiryScopeOptions: [
+      'General Inquiry',
+      'Custom Package / Scope',
+      'Product Demo / Walkthrough',
+      'Partnership Inquiry',
+    ],
+    inquiryCtaLabel: 'Send Inquiry',
+    palette: {
+      primary: '#111827',
+      secondary: '#374151',
+      accent: '#0D9488',
+      background: '#F9FAFB',
+      surface: '#FFFFFF',
+      text: '#111827',
+      mutedText: '#4B5563',
+    },
+    defaultServices: [
+      {
+        id: 'core-offering',
+        title: 'Flagship Offering',
+        shortDescription: 'Tailored primary service or product configured around your specific business model.',
+        category: 'Core',
+        featured: true,
+        priceSummary: 'Custom Scope',
+        highlights: ['Tailored workflow', 'Direct support'],
+      },
+      {
+        id: 'managed-plan',
+        title: 'Ongoing Support Plan',
+        shortDescription: 'Structured ongoing engagement for consistent outcomes and predictable delivery.',
+        category: 'Ongoing',
+        featured: false,
+        priceSummary: 'Monthly Plan',
+        highlights: ['Dedicated contact', 'Regular reporting'],
+      },
+    ],
+    defaultFaqs: [
+      {
+        id: 'how-to-start',
+        question: 'How do we get started?',
+        answer: 'Submit an inquiry with your goals and timeline, and we will schedule an introductory review.',
+      },
+    ],
+    defaultPricing: [
+      {
+        id: 'starter-tier',
+        name: 'Standard Package',
+        price: 'Custom Quote',
+        description: 'Essential scope designed to launch quickly.',
+        features: ['Core deliverables', 'Email support', 'Clear timeline'],
+      },
+    ],
+  },
+];
+
+export function getIndustryPreset(industryId: string): IndustryPresetDefinition {
+  return (
+    INDUSTRY_PRESETS.find((preset) => preset.id === industryId) ??
+    INDUSTRY_PRESETS[INDUSTRY_PRESETS.length - 1]!
+  );
+}
+
+export const FONT_PAIRING_PRESETS: ReadonlyArray<{
+  id: string;
+  label: string;
+  headingFont: string;
+  bodyFont: string;
+}> = [
+  {
+    id: 'editorial-sans',
+    label: 'Clean Modern Sans (System / Inter)',
+    headingFont: 'Inter, ui-sans-serif, system-ui, sans-serif',
+    bodyFont: 'Inter, ui-sans-serif, system-ui, sans-serif',
+  },
+  {
+    id: 'editorial-serif',
+    label: 'Editorial Serif + Sans (Georgia / Sans)',
+    headingFont: 'Georgia, "Times New Roman", serif',
+    bodyFont: 'ui-sans-serif, system-ui, -apple-system, sans-serif',
+  },
+  {
+    id: 'technical-grotesk',
+    label: 'Technical Grotesk (Space Grotesk / System)',
+    headingFont: '"Space Grotesk", ui-sans-serif, system-ui, sans-serif',
+    bodyFont: 'ui-sans-serif, system-ui, -apple-system, sans-serif',
+  },
+  {
+    id: 'classic-humanist',
+    label: 'Warm Humanist (Palatino / System)',
+    headingFont: '"Palatino Linotype", "Book Antiqua", Palatino, serif',
+    bodyFont: 'ui-sans-serif, system-ui, sans-serif',
+  },
+];
+
+export interface AppModulePreset {
+  kind: ApplicationModuleKind;
+  name: string;
+  routePath: string;
+  description: string;
+  defaultRoles: string[];
+  requiresBackend: boolean;
+  requiresDatabase: boolean;
+  requiresAuth: boolean;
+  requiresEmail: boolean;
+  previewMetrics: Array<{ label: string; value: string }>;
+  sampleRecords: Array<{ title: string; status: string; detail?: string }>;
+}
+
+export const APP_MODULE_PRESETS: readonly AppModulePreset[] = [
+  {
+    kind: 'customer-portal',
+    name: 'Client & Customer Portal',
+    routePath: '/portal',
+    description: 'Dedicated self-service view for active accounts, documents, invoices, and request tracking.',
+    defaultRoles: ['Customer', 'Account Manager'],
+    requiresBackend: true,
+    requiresDatabase: true,
+    requiresAuth: true,
+    requiresEmail: true,
+    previewMetrics: [
+      { label: 'Active Accounts', value: '148' },
+      { label: 'Open Requests', value: '12' },
+    ],
+    sampleRecords: [
+      { title: 'Onboarding Packet #1042', status: 'Pending Review', detail: 'Sample UI preview row' },
+      { title: 'Quarterly Deliverable Sign-Off', status: 'Approved', detail: 'Requires database to persist' },
+    ],
+  },
+  {
+    kind: 'booking-system',
+    name: 'Scheduling & Booking Flow',
+    routePath: '/book',
+    description: 'Interactive slot selection, intake form, and confirmation state designed for service bookings.',
+    defaultRoles: ['Customer', 'Staff Scheduler'],
+    requiresBackend: true,
+    requiresDatabase: true,
+    requiresAuth: false,
+    requiresEmail: true,
+    previewMetrics: [
+      { label: 'Weekly Slots', value: '36' },
+      { label: 'Avg Lead Time', value: '2 Days' },
+    ],
+    sampleRecords: [
+      { title: 'Consultation — Thu 10:00 AM', status: 'Preview Slot', detail: 'Calendar sync not connected' },
+      { title: 'Follow-Up Session — Fri 2:30 PM', status: 'Preview Slot', detail: 'Static demo slot' },
+    ],
+  },
+  {
+    kind: 'dashboard',
+    name: 'Operations KPI Dashboard',
+    routePath: '/dashboard',
+    description: 'Executive summary cards, pipeline queues, and operational status tables.',
+    defaultRoles: ['Operator', 'Manager'],
+    requiresBackend: true,
+    requiresDatabase: true,
+    requiresAuth: true,
+    requiresEmail: false,
+    previewMetrics: [
+      { label: 'Active Queue', value: '24' },
+      { label: 'Completion Rate', value: '94%' },
+    ],
+    sampleRecords: [
+      { title: 'Dispatch Batch #A19', status: 'In Progress', detail: 'Static sample telemetry' },
+      { title: 'Verification Queue', status: '7 Pending', detail: 'Live API required for updates' },
+    ],
+  },
+  {
+    kind: 'user-auth',
+    name: 'Authentication & Role Access',
+    routePath: '/sign-in',
+    description: 'Login, session validation, passwordless/email verification, and role-gated views.',
+    defaultRoles: ['Member', 'Admin'],
+    requiresBackend: true,
+    requiresDatabase: true,
+    requiresAuth: true,
+    requiresEmail: true,
+    previewMetrics: [
+      { label: 'User Roles', value: '2+' },
+      { label: 'Session Guard', value: 'Blueprint' },
+    ],
+    sampleRecords: [
+      { title: 'Role-Based Access Control', status: 'Requires Auth Provider', detail: 'Not active in static export' },
+    ],
+  },
+  {
+    kind: 'data-management',
+    name: 'Structured Records & Catalog',
+    routePath: '/records',
+    description: 'Searchable directory, item detail views, and structured CRUD workflows.',
+    defaultRoles: ['Admin', 'Staff'],
+    requiresBackend: true,
+    requiresDatabase: true,
+    requiresAuth: true,
+    requiresEmail: false,
+    previewMetrics: [
+      { label: 'Record Schema', value: 'Defined' },
+      { label: 'Storage', value: 'Needs DB' },
+    ],
+    sampleRecords: [
+      { title: 'Primary Record Entity', status: 'Blueprint Ready', detail: 'Needs database integration' },
+    ],
+  },
+  {
+    kind: 'workflow',
+    name: 'Custom Multi-Step Workflow',
+    routePath: '/workflow',
+    description: 'Guided intake, approval stages, and notification triggers tailored to business rules.',
+    defaultRoles: ['Requester', 'Approver'],
+    requiresBackend: true,
+    requiresDatabase: true,
+    requiresAuth: true,
+    requiresEmail: true,
+    previewMetrics: [
+      { label: 'Stages', value: '4 Steps' },
+      { label: 'Notifications', value: 'Email Unconfigured' },
+    ],
+    sampleRecords: [
+      { title: 'Stage 1 -> Stage 2 Transition', status: 'UI Preview', detail: 'Server worker required' },
+    ],
+  },
+];
+
+export const ALL_SECTION_DEFINITIONS: ReadonlyArray<{
+  key: string;
+  label: string;
+  description: string;
+}> = [
+  { key: 'hero', label: 'Hero Banner', description: 'Primary headline, value proposition, CTAs, and hero image' },
+  { key: 'trustSignals', label: 'Trust & Proof Bar', description: 'Key credentials, highlights, or guarantees strip' },
+  { key: 'stats', label: 'Key Metrics / Stats', description: 'Quantified numbers and proof metrics strip' },
+  { key: 'about', label: 'About & Story', description: 'Business narrative, highlights, and team photography' },
+  { key: 'services', label: 'Services / Offerings', description: 'Catalog cards for services, products, or packages' },
+  { key: 'pricing', label: 'Pricing & Packages', description: 'Transparent tiers, monthly plans, or fixed-price offers' },
+  { key: 'seasonal', label: 'Seasonal Highlights', description: 'Landscaping seasonal calendar (landscaping preset)' },
+  { key: 'gallery', label: 'Portfolio & Gallery', description: 'Visual showcase of projects, products, or spaces' },
+  { key: 'serviceAreas', label: 'Areas & Locations', description: 'Cities, neighborhoods, or market regions served' },
+  { key: 'testimonials', label: 'Reviews & Testimonials', description: 'Customer quotes, ratings, and case proof' },
+  { key: 'faq', label: 'FAQ', description: 'Common questions and clear answers' },
+  { key: 'customBlocks', label: 'Custom Content Blocks', description: 'Flexible business-specific sections, callouts, or split blocks' },
+  { key: 'appBlueprint', label: 'Web App Preview & Blueprint', description: 'Interactive UI preview modules & backend integration status' },
+  { key: 'contact', label: 'Contact & Hours', description: 'Phone, email, address, business hours, and quick actions' },
+  { key: 'estimate', label: 'Inquiry / Lead Form', description: 'Configurable inquiry form or WhatsApp/manual contact card' },
+];
